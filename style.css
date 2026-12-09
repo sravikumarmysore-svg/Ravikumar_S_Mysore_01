@@ -1,0 +1,668 @@
+/* =========================================
+   1. THEME VARIABLES & GLOBAL BASE
+   ========================================= */
+:root {
+  --navy: #10263d;
+  --blue: #176b87;
+  --ink: #1d2935;
+  --muted: #5d6b78;
+  --paper: #f4f7fa;
+  --line: #dce4eb;
+  --white: #fff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.65 Inter, Segoe UI, Arial, sans-serif;
+}
+
+a {
+  color: var(--blue);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.wrap {
+  max-width: 1080px;
+  margin: auto;
+  padding: 0 24px;
+}
+
+/* =========================================
+   2. HEADER & PROFILE HERO
+   ========================================= */
+header {
+  background: linear-gradient(125deg, #10263d, #174c68);
+  color: white;
+  padding: 64px 0 54px;
+}
+
+.profile-section {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.profile-photo {
+  width: 180px;
+  height: 220px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  display: block;
+  flex-shrink: 0;
+}
+
+.profile-details {
+  flex: 1;
+}
+
+.eyebrow {
+  font-size: .78rem;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: #a9d8e6;
+  font-weight: 700;
+}
+
+h1 {
+  font-size: clamp(2.4rem, 5.5vw, 4.2rem);
+  line-height: 1.05;
+  margin: 10px 0;
+}
+
+header h2 {
+  font-size: clamp(1.05rem, 2.2vw, 1.4rem);
+  font-weight: 500;
+  color: #d9e8f0;
+  margin: 0 0 16px;
+}
+
+.intro {
+  max-width: 760px;
+  color: #edf4f8;
+  font-size: 1.03rem;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+
+.btn {
+  display: inline-block;
+  padding: 11px 18px;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.btn.outline {
+  background: transparent;
+  border: 1px solid #b9d2df;
+  color: #fff;
+}
+
+.btn:hover {
+  text-decoration: none;
+  opacity: 0.92;
+}
+
+/* =========================================
+   3. STICKY NAVIGATION BAR
+   ========================================= */
+nav {
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+nav .wrap {
+  display: flex;
+  gap: 22px;
+  overflow: auto;
+  padding-top: 13px;
+  padding-bottom: 13px;
+  white-space: nowrap;
+}
+
+nav a {
+  font-size: .9rem;
+  font-weight: 650;
+  color: var(--navy);
+}
+
+/* =========================================
+   4. SHARED SECTIONS, CARDS & TYPOGRAPHY
+   ========================================= */
+main {
+  padding: 34px 0 60px;
+}
+
+section {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 28px;
+  margin: 0 0 22px;
+  box-shadow: 0 5px 18px rgba(16, 38, 61, .035);
+  scroll-margin-top: 64px;
+}
+
+h3 {
+  color: var(--navy);
+  font-size: 1.45rem;
+  margin: 0 0 16px;
+}
+
+h4 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 1.05rem;
+}
+
+p {
+  margin: 8px 0;
+  color: #344250;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+ul {
+  padding-left: 21px;
+  margin: 9px 0;
+  color: #344250;
+}
+
+li {
+  margin: 5px 0;
+}
+
+/* =========================================
+   5. ACHIEVEMENTS & IMPACT METRICS
+   ========================================= */
+.metric {
+  background: #f0f6f9;
+  border-radius: 10px;
+  padding: 18px;
+}
+
+.metric strong {
+  display: block;
+  color: var(--blue);
+  font-size: 1.6rem;
+  line-height: 1.0;
+}
+
+.metric span {
+  font-size: .9rem;
+  color: var(--muted);
+}
+
+/* =========================================
+   6. CORE EXPERTISE CHIPS
+   ========================================= */
+.chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  background: #edf4f7;
+  color: #20465b;
+  border-radius: 30px;
+  padding: 6px 11px;
+  font-size: .88rem;
+}
+
+/* =========================================
+   7. CAREER JOURNEY, EXPERIENCE CARDS & PROJECTS
+   ========================================= */
+.role {
+  border-left: 3px solid #83bacb;
+  padding: 2px 0 4px 17px;
+  margin: 18px 0;
+}
+
+.role .date {
+  font-size: .88rem;
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.experience-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.experience-card {
+  background-color: #f8fbfd;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 18px;
+}
+
+.experience-content {
+  border-left: 3px solid #83bacb;
+  padding-left: 14px;
+}
+
+.experience-date {
+  font-size: .85rem;
+  font-weight: 650;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.experience-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--navy);
+  margin: 0 0 8px 0;
+}
+
+.experience-desc {
+  font-size: .95rem;
+  color: #344250;
+  line-height: 1.55;
+  margin: 0;
+}
+
+/* =========================================
+   8. EDUCATION SECTION
+   ========================================= */
+.education-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.edu-card {
+  background: #f8fbfd;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 16px;
+}
+
+.edu-card h4 {
+  margin: 0 0 4px;
+  color: var(--navy);
+  font-size: 1.05rem;
+}
+
+.edu-card .institution {
+  margin: 0;
+  color: #344250;
+  font-size: .95rem;
+  font-weight: 500;
+}
+
+.edu-card .year {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: .85rem;
+}
+
+/* =========================================
+   9. CERTIFICATIONS & SYSTEMS CARDS
+   ========================================= */
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.card {
+  background: #f8fbfd;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 16px;
+}
+
+.card h4 {
+  margin: 0 0 6px;
+  color: var(--navy);
+  font-size: 1.05rem;
+}
+
+.card .subtitle {
+  margin: 0 0 4px;
+  color: #344250;
+  font-size: .93rem;
+  font-weight: 600;
+}
+
+.card .meta {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: .84rem;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--blue);
+  background: #e6f1f6;
+  padding: 2px 8px;
+  border-radius: 4px;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+
+.clean-list {
+  margin: 8px 0 0 18px;
+  padding: 0;
+  line-height: 1.5;
+  font-size: .93rem;
+}
+
+.clean-list li {
+  margin-bottom: 6px;
+}
+
+/* =========================================
+   10. CONTACT CALLOUT, BUTTONS & FOOTER
+   ========================================= */
+button.btn {
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.callout {
+  background: #f0f6f9;
+  border-radius: 9px;
+  padding: 16px;
+}
+
+footer {
+  background: var(--navy);
+  color: #dbe7ed;
+  padding: 28px 0;
+  text-align: center;
+}
+
+footer p {
+  color: #dbe7ed;
+}
+
+/* =========================================
+   11. MOBILE RESPONSIVE ADJUSTMENTS
+   ========================================= */
+@media (max-width: 650px) {
+  header {
+    padding: 48px 0 40px;
+  }
+
+  .profile-section {
+    flex-direction: column;
+    text-align: center;
+    gap: 20px;
+  }
+
+  .actions {
+    justify-content: center;
+  }
+
+  .grid,
+  .education-grid,
+  .grid-2,
+  .experience-grid {
+    grid-template-columns: 1fr;
+  }
+
+  section {
+    padding: 21px;
+  }
+
+  .wrap {
+    padding: 0 16px;
+  }
+}
+
+/* =========================================
+   12. PRINT / SAVE AS PDF STYLES (2-PAGE FIT)
+   ========================================= */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0.25in 0.28in;
+  }
+
+  * {
+    background: transparent !important;
+    color: #000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  body {
+    font-size: 7.6pt !important;
+    line-height: 1.18 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+
+  nav, footer, button, .btn, .actions, .no-print, .eyebrow {
+    display: none !important;
+  }
+
+  /* Compact Header */
+  header {
+    padding: 0 0 5px 0 !important;
+    border-bottom: 1.5px solid #000 !important;
+    margin-bottom: 6px !important;
+  }
+
+  .profile-section {
+    gap: 12px !important;
+    align-items: flex-start !important;
+  }
+
+  .profile-photo {
+    width: 58px !important;
+    height: 70px !important;
+    border: 1px solid #999 !important;
+  }
+
+  h1 {
+    font-size: 13.5pt !important;
+    margin: 0 0 1px 0 !important;
+    line-height: 1.1 !important;
+  }
+
+  header h2 {
+    font-size: 8.8pt !important;
+    margin: 0 0 2px 0 !important;
+    border: none !important;
+  }
+
+  .intro {
+    font-size: 7.6pt !important;
+    line-height: 1.18 !important;
+    max-width: 100% !important;
+  }
+
+  /* Tight Section & Wrapper Spacing */
+  .wrap, section, main {
+    padding: 0 !important;
+    margin: 0 0 5px 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    border: none !important;
+  }
+
+  h3 {
+    font-size: 9.2pt !important;
+    margin: 5px 0 3px 0 !important;
+    border-bottom: 1px solid #333 !important;
+    padding-bottom: 1px !important;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  h4, .experience-title {
+    font-size: 8.2pt !important;
+    margin: 0 0 1px 0 !important;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  p, li {
+    margin: 0 0 1.5px 0 !important;
+    font-size: 7.5pt !important;
+    line-height: 1.16 !important;
+  }
+
+  ul {
+    padding-left: 13px !important;
+    margin: 1px 0 !important;
+  }
+
+  /* Compact 6-Metric Grid */
+  #results .grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 4px !important;
+  }
+
+  #results .muted {
+    display: none !important; /* Saves 1 line; context is already inside cards */
+  }
+
+  .metric {
+    border: 1px solid #bbb !important;
+    padding: 3px 6px !important;
+    border-radius: 4px !important;
+  }
+
+  .metric strong {
+    font-size: 9.5pt !important;
+    line-height: 1.1 !important;
+  }
+
+  .metric span {
+    font-size: 6.8pt !important;
+    line-height: 1.12 !important;
+    display: block !important;
+  }
+
+  /* 2-Column Grids for Cards & Projects */
+  .grid, .education-grid, .grid-2, .experience-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 5px !important;
+    margin-top: 3px !important;
+  }
+
+  #projects {
+    display: block !important;
+  }
+
+  .edu-card, .card, .experience-card {
+    border: 1px solid #ccc !important;
+    padding: 4px 6px !important;
+    border-radius: 4px !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .experience-content {
+    border-left: 2px solid #555 !important;
+    padding-left: 6px !important;
+  }
+
+  .experience-date, .role .date, .card .subtitle, .card .meta, .edu-card .institution, .edu-card .year {
+    font-size: 7pt !important;
+    margin: 0 0 1px 0 !important;
+  }
+
+  .experience-desc, .clean-list, .clean-list li {
+    font-size: 7.2pt !important;
+    line-height: 1.14 !important;
+    margin: 0 0 1px 0 !important;
+  }
+
+  .clean-list {
+    margin-left: 12px !important;
+  }
+
+  /* Allow long roles to flow naturally across page 1 -> 2 without huge whitespace */
+  .role {
+    border-left: 2px solid #555 !important;
+    padding: 0 0 0 8px !important;
+    margin: 4px 0 !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  .role li {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Compact Expertise Chips */
+  .chips {
+    gap: 3px !important;
+  }
+
+  .chip {
+    border: 1px solid #bbb !important;
+    padding: 1px 5px !important;
+    font-size: 6.9pt !important;
+    border-radius: 3px !important;
+  }
+
+  /* Inline Contact Bar at Bottom */
+  .callout {
+    border: 1px solid #ccc !important;
+    padding: 4px 8px !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 4px 14px !important;
+  }
+
+  .callout p {
+    margin: 0 !important;
+    font-size: 7.3pt !important;
+  }
+
+  a {
+    text-decoration: none !important;
+  }
+}
+  a {
+    text-decoration: none !important;
+  }
+}
