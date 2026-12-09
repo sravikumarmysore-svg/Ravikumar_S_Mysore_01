@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Career Journey — Horizontal Zigzag | Ravi Kumar S</title>
+<style>
+  :root {
+    --navy: #10263d;
+    --blue: #176b87;
+    --accent: #83bacb;
+    --teal: #0d9488;
+    --ink: #1d2935;
+    --muted: #5d6b78;
+    --paper: #f4f7fa;
+    --line: #dce4eb;
+    --white: #ffffff;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--paper);
+    color: var(--ink);
+    font: 15px/1.45 Inter, "Segoe UI", Arial, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 20px;
+  }
+
+  .zz-board {
+    width: 100%;
+    max-width: 1280px;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px 24px 26px;
+    box-shadow: 0 12px 32px rgba(16, 38, 61, 0.07);
+  }
+
+  .zz-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .zz-eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--blue);
+    font-weight: 700;
+  }
+
+  .zz-head h1 {
+    margin: 2px 0 0;
+    font-size: clamp(1.25rem, 2vw, 1.65rem);
+    color: var(--navy);
+  }
+
+  .zz-btn {
+    border: 1px solid var(--line);
+    background: #f0f6f9;
+    color: var(--navy);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 7px 13px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s ease;
+  }
+
+  .zz-btn:hover {
+    background: var(--navy);
+    color: var(--white);
+    border-color: var(--navy);
+  }
+
+  /* 5-Column Fit-Page Zigzag Grid */
+  .zz-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  /* Central Spine */
+  .zz-spine {
+    position: absolute;
+    left: 5%;
+    right: 5%;
+    top: 50%;
+    height: 3px;
+    transform: translateY(-50%);
+    background: linear-gradient(90deg, var(--teal), var(--blue) 45%, var(--accent));
+    border-radius: 99px;
+    z-index: 1;
+  }
+
+  .zz-col {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-rows: 1fr 32px 1fr;
+    align-items: center;
+    min-height: 310px;
+  }
+
+  /* Gentle Continuous Wave Motion */
+  .zz-col.top .zz-card {
+    grid-row: 1;
+    align-self: end;
+    margin-bottom: 10px;
+    border-bottom: 3px solid var(--blue);
+    animation: floatTop 4s ease-in-out infinite;
+  }
+
+  .zz-col.bottom .zz-card {
+    grid-row: 3;
+    align-self: start;
+    margin-top: 10px;
+    border-top: 3px solid var(--accent);
+    animation: floatBottom 4s ease-in-out infinite;
+  }
+
+  .zz-col:nth-of-type(3) .zz-card { animation-delay: 0.3s; }
+  .zz-col:nth-of-type(4) .zz-card { animation-delay: 0.6s; }
+  .zz-col:nth-of-type(5) .zz-card { animation-delay: 0.9s; }
+  .zz-col:nth-of-type(6) .zz-card { animation-delay: 1.2s; }
+
+  @keyframes floatTop {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+
+  @keyframes floatBottom {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(5px); }
+  }
+
+  .zz-col:hover .zz-card {
+    animation-play-state: paused;
+    box-shadow: 0 12px 24px rgba(16, 38, 61, 0.12);
+    border-color: var(--blue);
+  }
+
+  .zz-node {
+    grid-row: 2;
+    justify-self: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--blue);
+    border: 3px solid var(--white);
+    box-shadow: 0 0 0 2px var(--blue);
+    transition: transform 0.25s ease;
+  }
+
+  .zz-col.is-current .zz-node {
+    background: var(--teal);
+    box-shadow: 0 0 0 2px var(--teal);
+  }
+
+  .zz-col:hover .zz-node {
+    transform: scale(1.25);
+  }
+
+  .zz-card {
+    position: relative;
+    background: #f8fbfd;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 12px 14px;
+    box-shadow: 0 4px 12px rgba(16, 38, 61, 0.04);
+    transition: box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+
+  .zz-col.top .zz-card::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -18px;
+    width: 2px;
+    height: 15px;
+    background: var(--blue);
+    transform: translateX(-50%);
+  }
+
+  .zz-col.bottom .zz-card::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -18px;
+    width: 2px;
+    height: 15px;
+    background: var(--accent);
+    transform: translateX(-50%);
+  }
+
+  .zz-col.is-current .zz-card {
+    border-bottom-color: var(--teal);
+    background: #f2fbf9;
+  }
+
+  .zz-date {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--blue);
+    background: #e6f1f6;
+    padding: 2px 7px;
+    border-radius: 5px;
+    margin-bottom: 6px;
+  }
+
+  .zz-col.is-current .zz-date {
+    background: #dcf5f1;
+    color: #0f766e;
+  }
+
+  .zz-company {
+    margin: 0 0 4px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--navy);
+    line-height: 1.28;
+  }
+
+  .zz-role {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #344250;
+    line-height: 1.32;
+  }
+
+  /* Responsive Screen Breakpoint ONLY (Not Print) */
+  @media screen and (max-width: 980px) {
+    body {
+      display: block;
+    }
+    .zz-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .zz-spine, .zz-node, .zz-card::before, .zz-card::after {
+      display: none;
+    }
+    .zz-col {
+      display: block;
+      min-height: auto;
+    }
+    .zz-col.top .zz-card, .zz-col.bottom .zz-card {
+      margin: 0;
+      height: 100%;
+      animation: none;
+    }
+  }
+
+  @media screen and (max-width: 560px) {
+    .zz-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* ===========================================================
+     PRINT PREVIEW: 5-COLUMN FULL FIT WITH ASYMMETRIC SHIFTING
+     =========================================================== */
+  @media print {
+    @page {
+      size: A4 landscape;
+      margin: 0.12in;
+    }
+
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    body {
+      background: #fff !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      min-height: auto !important;
+      display: block !important;
+    }
+
+    .zz-board {
+      width: 100% !important;
+      max-width: 100% !important;
+      box-shadow: none !important;
+      border: 1px solid #999 !important;
+      padding: 10px 12px 12px !important;
+      overflow: hidden !important;
+    }
+
+    .zz-head {
+      margin-bottom: 10px !important;
+      padding-bottom: 8px !important;
+    }
+
+    .zz-btn {
+      display: none !important;
+    }
+
+    /* 5-column Zigzag kept strictly inside board width */
+    .zz-grid {
+      display: grid !important;
+      grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+      gap: 6px !important;
+      width: 100% !important;
+    }
+
+    .zz-col {
+      display: grid !important;
+      grid-template-rows: 1fr 24px 1fr !important;
+      min-height: 185px !important;
+      overflow: visible !important;
+    }
+
+    /* Central Spine with border fallback */
+    .zz-spine {
+      display: block !important;
+      left: 6% !important;
+      right: 6% !important;
+      top: 50% !important;
+      height: 0 !important;
+      border-top: 3px solid #176b87 !important;
+      background: none !important;
+      transform: translateY(-50%) !important;
+    }
+
+    /* Dots centered in each column */
+    .zz-node {
+      display: block !important;
+      grid-row: 2 !important;
+      justify-self: center !important;
+      width: 14px !important;
+      height: 14px !important;
+      border-radius: 50% !important;
+      border: 7px solid #176b87 !important;
+      outline: 2px solid #10263d !important;
+      background: #176b87 !important;
+      box-shadow: none !important;
+    }
+
+    .zz-col.is-current .zz-node {
+      border-color: #0d9488 !important;
+      background: #0d9488 !important;
+    }
+
+    /* Base card styling */
+    .zz-card {
+      animation: none !important;
+      transform: none !important;
+      box-shadow: none !important;
+      padding: 7px 9px !important;
+      border: 1px solid #8faec0 !important;
+      background: #f8fbfd !important;
+      width: auto !important;
+      z-index: 3 !important;
+    }
+
+    .zz-col.top .zz-card {
+      grid-row: 1 !important;
+      align-self: end !important;
+      margin-bottom: 6px !important;
+      border-bottom: 3px solid #176b87 !important;
+    }
+
+    .zz-col.bottom .zz-card {
+      grid-row: 3 !important;
+      align-self: start !important;
+      margin-top: 6px !important;
+      border-top: 3px solid #176b87 !important;
+    }
+
+    /* Asymmetric inward shift across 5 columns */
+    /* Col 1 (Skanda - Top Left): pinned flush left, expanded inward */
+    .zz-col:nth-of-type(2) .zz-card {
+      margin-left: 0 !important;
+      margin-right: -28% !important;
+    }
+    .zz-col:nth-of-type(2) .zz-card::after {
+      left: 39% !important;
+    }
+
+    /* Col 2 (Rangsons - Bottom): shifted right toward center */
+    .zz-col:nth-of-type(3) .zz-card {
+      margin-left: -8% !important;
+      margin-right: -20% !important;
+    }
+    .zz-col:nth-of-type(3) .zz-card::before {
+      left: 45% !important;
+    }
+
+    /* Col 3 (Ruchi Soya - Top Center): centered symmetrically */
+    .zz-col:nth-of-type(4) .zz-card {
+      margin-left: -14% !important;
+      margin-right: -14% !important;
+    }
+    .zz-col:nth-of-type(4) .zz-card::after {
+      left: 50% !important;
+    }
+
+    /* Col 4 (Shiva Parvathi - Bottom): shifted left toward center */
+    .zz-col:nth-of-type(5) .zz-card {
+      margin-left: -20% !important;
+      margin-right: -8% !important;
+    }
+    .zz-col:nth-of-type(5) .zz-card::before {
+      left: 55% !important;
+    }
+
+    /* Col 5 (Rane - Top Right): pinned flush right, expanded inward */
+    .zz-col:nth-of-type(6) .zz-card {
+      margin-left: -28% !important;
+      margin-right: 0 !important;
+    }
+    .zz-col:nth-of-type(6) .zz-card::after {
+      left: 61% !important;
+    }
+
+    /* Vertical connector stems */
+    .zz-col.top .zz-card::after {
+      display: block !important;
+      content: "" !important;
+      position: absolute !important;
+      bottom: -14px !important;
+      width: 0 !important;
+      height: 12px !important;
+      border-left: 2px solid #176b87 !important;
+      transform: translateX(-50%) !important;
+    }
+
+    .zz-col.bottom .zz-card::before {
+      display: block !important;
+      content: "" !important;
+      position: absolute !important;
+      top: -14px !important;
+      width: 0 !important;
+      height: 12px !important;
+      border-left: 2px solid #176b87 !important;
+      transform: translateX(-50%) !important;
+    }
+
+    .zz-date {
+      display: block !important;
+      font-size: 7pt !important;
+      padding: 1px 6px !important;
+      margin-bottom: 4px !important;
+      border: 1px solid #b8d3e0 !important;
+      white-space: nowrap !important;
+    }
+
+    .zz-company {
+      font-size: 8.5pt !important;
+      margin-bottom: 2px !important;
+      line-height: 1.22 !important;
+    }
+
+    .zz-role {
+      font-size: 7.5pt !important;
+      line-height: 1.24 !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="zz-board">
+  <div class="zz-head">
+    <div>
+      <div class="zz-eyebrow">Ravi Kumar S &bull; 16+ Years Manufacturing &amp; SAP Leadership</div>
+      <h1>Career Journey</h1>
+    </div>
+    <div>
+      <a class="zz-btn" href="index.html">&larr; Full Portfolio</a>
+      <button type="button" class="zz-btn" onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </div>
+
+  <div class="zz-grid">
+    <div class="zz-spine"></div>
+
+    <div class="zz-col top is-current">
+      <div class="zz-card">
+        <div class="zz-date">June 2026 – Present | Hyderabad</div>
+        <h2 class="zz-company">Skanda Aerospace Technology Pvt. Ltd.</h2>
+        <p class="zz-role">Business Data Analyst - Production (Manager)</p>
+      </div>
+      <span class="zz-node"></span>
+    </div>
+
+    <div class="zz-col bottom">
+      <span class="zz-node"></span>
+      <div class="zz-card">
+        <div class="zz-date">Feb 2017 – May 2026 | Mysore</div>
+        <h2 class="zz-company">Rangsons Aerospace Pvt. Ltd.</h2>
+        <p class="zz-role">Assistant Manager, Production Planning &amp; Control (Promoted from Executive)</p>
+      </div>
+    </div>
+
+    <div class="zz-col top">
+      <div class="zz-card">
+        <div class="zz-date">Oct 2014 – Jan 2017 | Mysore</div>
+        <h2 class="zz-company">Ruchi Soya Industries</h2>
+        <p class="zz-role">Assistant, Plantation</p>
+      </div>
+      <span class="zz-node"></span>
+    </div>
+
+    <div class="zz-col bottom">
+      <span class="zz-node"></span>
+      <div class="zz-card">
+        <div class="zz-date">Mar 2014 – Oct 2014 | Mysore</div>
+        <h2 class="zz-company">Shiva Parvathi Industries</h2>
+        <p class="zz-role">Assistant, Documentation / Supervisor</p>
+      </div>
+    </div>
+
+    <div class="zz-col top">
+      <div class="zz-card">
+        <div class="zz-date">Jan 2010 – Mar 2014 | Mysore</div>
+        <h2 class="zz-company">Rane (Madras) Ltd</h2>
+        <p class="zz-role">Assistant, Quality / Computer Operator</p>
+      </div>
+      <span class="zz-node"></span>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
