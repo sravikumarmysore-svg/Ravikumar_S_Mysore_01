@@ -15,4 +15,4 @@
 The live site will be https://sravikumarmysore-svg.github.io/Ravikumar_S_Mysore_01/
 
 ## Important review note
-The résumé source used here currently states **10+ years** in aerospace, while the portfolio introduction states **9+ years**. Confirm the preferred figure and align both before publishing.
+About résumé source, confirm the preferred figure and align both before publishing.
