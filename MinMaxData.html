@@ -540,8 +540,8 @@
       </ol>
       <div class="modal-grid">
         <div class="field">
-          <label>Google Spreadsheet ID</label>
-          <input type="text" id="gsheetIdInput" placeholder="e.g., 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms" />
+          <label>Google Spreadsheet URL or ID (Default: Min-Max Stock & MRP Calculation Report (M/s ABCD Pvt Ltd))</label>
+          <input type="text" id="gsheetIdInput" value="https://docs.google.com/spreadsheets/d/1u6m-2TPRKHdvtmz6oA69GDTOckcKIyLqgpF1PuG3wdU/edit" placeholder="Paste full Google Sheets URL or Spreadsheet ID" />
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
           <div class="field">
@@ -1071,9 +1071,20 @@
     // =========================================================================
     // 4. GOOGLE SHEETS LIVE CONNECTOR (PUBLIC CSV ENDPOINT)
     // =========================================================================
+    const DEFAULT_SHEET_ID = '1u6m-2TPRKHdvtmz6oA69GDTOckcKIyLqgpF1PuG3wdU';
+    const DEFAULT_SHEET_NAME = 'Min-Max Stock & MRP Calculation Report (M/s ABCD Pvt Ltd)';
+
+    function extractSpreadsheetId(rawInput) {
+      const val = String(rawInput || '').trim();
+      if (!val) return DEFAULT_SHEET_ID;
+      const match = val.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (match && match[1]) return match[1];
+      return val.replace(/^\/+|\/+$/g, '');
+    }
+
     function openSheetsModal() {
       const saved = JSON.parse(localStorage.getItem('mrp_gsheet_cfg') || '{}');
-      if (saved.id) document.getElementById('gsheetIdInput').value = saved.id;
+      document.getElementById('gsheetIdInput').value = saved.id || `https://docs.google.com/spreadsheets/d/${DEFAULT_SHEET_ID}/edit`;
       if (saved.demand) document.getElementById('tabDemandName').value = saved.demand;
       if (saved.bom) document.getElementById('tabBomName').value = saved.bom;
       if (saved.stock) document.getElementById('tabStockName').value = saved.stock;
@@ -1105,12 +1116,18 @@
         if (row.some(c => c !== '')) rows.push(row);
       }
       if (rows.length < 2) return [];
-      const headers = rows[0];
-      return rows.slice(1).map(r => {
-        const obj = {};
-        headers.forEach((h, idx) => obj[h] = r[idx] !== undefined ? r[idx] : '');
-        return obj;
-      });
+      // Locate the actual table header row (skips merged title/subtitle rows at top of sheet)
+      const knownHeaders = ['Program', 'SAP Code', 'FG#', 'SAP #', 'Material', 'Strg Locatn', 'Purchasing Document', 'Quantity in SKU'];
+      let headerIdx = rows.findIndex(r => r.some(cell => knownHeaders.includes(cell.trim())));
+      if (headerIdx === -1) headerIdx = 0;
+      const headers = rows[headerIdx];
+      return rows.slice(headerIdx + 1)
+        .filter(r => r[0] && r[0].trim().toLowerCase() !== 'total')
+        .map(r => {
+          const obj = {};
+          headers.forEach((h, idx) => obj[h] = r[idx] !== undefined ? r[idx] : '');
+          return obj;
+        });
     }
 
     async function fetchSheetTab(sheetId, tabName) {
@@ -1122,9 +1139,10 @@
     }
 
     async function saveAndSyncGoogleSheets() {
-      const id = document.getElementById('gsheetIdInput').value.trim();
+      const rawInput = document.getElementById('gsheetIdInput').value.trim();
+      const id = extractSpreadsheetId(rawInput);
       if (!id) {
-        alert('Please enter a valid Google Spreadsheet ID.');
+        alert('Please enter a valid Google Spreadsheet URL or ID.');
         return;
       }
       const cfg = {
@@ -1140,14 +1158,18 @@
     }
 
     async function syncFromGoogleSheets() {
-      const cfg = JSON.parse(localStorage.getItem('mrp_gsheet_cfg') || '{}');
-      if (!cfg.id) {
-        openSheetsModal();
-        return;
-      }
+      const saved = JSON.parse(localStorage.getItem('mrp_gsheet_cfg') || '{}');
+      const cfg = {
+        id: extractSpreadsheetId(saved.id || DEFAULT_SHEET_ID),
+        demand: saved.demand || 'Demand_Parts',
+        bom: saved.bom || 'BOM_Report',
+        stock: saved.stock || 'Stock_Report',
+        po: saved.po || 'Open_PO_Report'
+      };
+      localStorage.setItem('mrp_gsheet_cfg', JSON.stringify(cfg));
       const badge = document.getElementById('dataSourceBadge');
       const timeEl = document.getElementById('lastSyncTime');
-      badge.textContent = 'Syncing from Google Drive...';
+      badge.textContent = `Syncing "${DEFAULT_SHEET_NAME}" from Google Drive...`;
       try {
         const [d, b, s, p] = await Promise.all([
           fetchSheetTab(cfg.id, cfg.demand),
@@ -1161,7 +1183,7 @@
         if (p.length) state.po = p;
 
         badge.className = 'status-pill live';
-        badge.innerHTML = '&#9679; Live Google Sheets Connected (Drive)';
+        badge.innerHTML = `&#9679; Live Connected: ${DEFAULT_SHEET_NAME}`;
         timeEl.textContent = 'Last synced: ' + new Date().toLocaleTimeString();
         recalculateAll();
       } catch (err) {
@@ -1225,8 +1247,7 @@
     // Initialize on load
     window.addEventListener('DOMContentLoaded', () => {
       recalculateAll();
-      const cfg = JSON.parse(localStorage.getItem('mrp_gsheet_cfg') || '{}');
-      if (cfg.id) syncFromGoogleSheets();
+      syncFromGoogleSheets();
     });
   </script>
 </body>
