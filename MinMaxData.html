@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Min-Max Stock &amp; MRP Calculation Engine | Ravi Kumar S</title>
+  <meta name="description" content="Interactive Multi-Level BOM Explosion, Min-Max Safety Stock &amp; MRP Shortage Engine connected to Google Sheets by Ravi Kumar S." />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --primary: #0f2942;
+      --primary-light: #1e4976;
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+      --ok: #059669;
+      --ok-bg: #d1fae5;
+      --cancel: #7c3aed;
+      --cancel-bg: #ede9fe;
+      --radius: 10px;
+      --shadow: 0 4px 14px rgba(15, 41, 66, 0.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .topbar {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+      color: #fff;
+      padding: 20px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+    .topbar h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .topbar p {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn {
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+    .btn-primary { background: #38bdf8; color: #0f172a; }
+    .btn-primary:hover { background: #7dd3fc; }
+    .btn-outline { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.28); }
+    .btn-outline:hover { background: rgba(255,255,255,0.22); }
+    .btn-dark { background: var(--primary); color: #fff; }
+    .btn-dark:hover { background: var(--primary-light); }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 22px 24px 48px;
+    }
+
+    /* Control & Google Sheets Sync Bar */
+    .control-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      align-items: end;
+    }
+    .field label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-alt);
+    }
+    .field input:focus, .field select:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #fff;
+    }
+    .sync-banner {
+      grid-column: 1 / -1;
+      border-top: 1px dashed var(--border);
+      padding-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.76rem;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .status-pill.live { background: var(--ok-bg); color: var(--ok); }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 18px;
+      box-shadow: var(--shadow);
+      border-left: 4px solid var(--accent);
+    }
+    .kpi-card.danger { border-left-color: var(--danger); }
+    .kpi-card.warn { border-left-color: var(--warn); }
+    .kpi-card.ok { border-left-color: var(--ok); }
+    .kpi-card.purple { border-left-color: var(--cancel); }
+    .kpi-title {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+    }
+    .kpi-value {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 4px 0;
+    }
+    .kpi-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    /* Charts Row */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    @media (max-width: 960px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      padding: 9px 15px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+    }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.81rem;
+      white-space: nowrap;
+    }
+    th {
+      background: #f1f5f9;
+      color: var(--primary);
+      font-weight: 700;
+      text-align: left;
+      padding: 10px 11px;
+      border-bottom: 2px solid var(--border);
+      position: sticky;
+      top: 0;
+    }
+    td {
+      padding: 8px 11px;
+      border-bottom: 1px solid var(--border);
+    }
+    tr:hover td { background: #f8fafc; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .badge-low { background: var(--danger-bg); color: var(--danger); }
+    .badge-watch { background: var(--warn-bg); color: var(--warn); }
+    .badge-ok { background: var(--ok-bg); color: var(--ok); }
+    .badge-cancel { background: var(--cancel-bg); color: var(--cancel); }
+
+    .editable-input {
+      width: 72px;
+      padding: 4px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      text-align: right;
+      font-weight: 600;
+      font-size: 0.8rem;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    }
+    .modal h2 { font-size: 1.15rem; color: var(--primary); margin-bottom: 8px; }
+    .modal p, .modal li { font-size: 0.85rem; color: var(--text); margin-bottom: 8px; }
+    .modal ol { padding-left: 20px; margin-bottom: 14px; }
+    .modal-grid {
+      display: grid;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .code-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      overflow-x: auto;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+
+    @media print {
+      .topbar-actions, .control-panel, .tabs, .no-print { display: none !important; }
+      .tab-pane { display: block !important; margin-bottom: 20px; }
+      body { background: #fff; }
+      .card, .kpi-card { box-shadow: none; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div>
+      <h1>Min-Max Stock &amp; MRP Calculation Simulator</h1>
+      <p>Multi-Level BOM Explosion, Kit-Based Safety Stock &amp; Open PO Netting Engine &bull; M/s ABCD Pvt Ltd</p>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-primary" onclick="openSheetsModal()">&#9881; Connect Google Sheets (Drive)</button>
+      <button class="btn btn-outline" onclick="exportProcurementCSV()">&#8681; Export MRP CSV</button>
+      <button class="btn btn-outline" onclick="window.print()">&#128424; Print / PDF</button>
+      <a class="btn btn-outline" href="https://sravikumarmysore-svg.github.io/Ravikumar_S_Mysore/" target="_blank" rel="noopener">&#8592; Portfolio</a>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Simulation & Sync Controls -->
+    <section class="control-panel">
+      <div class="field">
+        <label for="minKitsInput">Min Safety Stock (Kits)</label>
+        <input type="number" id="minKitsInput" value="3" min="1" max="24" step="1" onchange="recalculateAll()" />
+      </div>
+      <div class="field">
+        <label for="maxKitsInput">Max Target Capacity (Kits)</label>
+        <input type="number" id="maxKitsInput" value="6" min="1" max="36" step="1" onchange="recalculateAll()" />
+      </div>
+      <div class="field">
+        <label for="unitPriceInput">Standard Unit Price (INR)</label>
+        <input type="number" id="unitPriceInput" value="1" min="0.01" step="0.5" onchange="recalculateAll()" />
+      </div>
+      <div class="field">
+        <label for="statusFilter">Filter Procurement Status</label>
+        <select id="statusFilter" onchange="renderProcurementTable()">
+          <option value="ALL">All 15 Child Materials</option>
+          <option value="Low level">Low Level (Shortage &lt; MIN)</option>
+          <option value="Item to watch out">Item to Watch Out (MIN–MAX)</option>
+          <option value="Stocks OK">Stocks OK (&gt; MAX)</option>
+          <option value="1KIT_BLOCK">1-Kit Immediate Build Blockers</option>
+        </select>
+      </div>
+      <div class="sync-banner">
+        <div>
+          <span id="dataSourceBadge" class="status-pill">&#9679; Active Source: Embedded Drive Baseline (M/s ABCD Pvt Ltd)</span>
+          <span id="lastSyncTime" style="color: var(--muted); margin-left: 8px;">Ready for live Google Sheets CSV sync</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-dark btn-sm" onclick="syncFromGoogleSheets()">&#8635; Refresh Google Sheets</button>
+          <button class="btn btn-sm" style="background:#e2e8f0;" onclick="resetToBaseline()">Reset Baseline</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Executive KPI Cards -->
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <!-- Visual Analytics -->
+    <section class="charts-grid">
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header">
+          <div class="card-title">Material Coverage vs. Min-Max Thresholds (Store + GRN + Open POs)</div>
+        </div>
+        <div style="height: 310px;">
+          <canvas id="coverageChart"></canvas>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header">
+          <div class="card-title">Post-SCM Stock Health Breakdown</div>
+        </div>
+        <div style="height: 310px; display:flex; align-items:center; justify-content:center;">
+          <canvas id="statusChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Multi-Tab MRP Engine Workspace -->
+    <section class="card" style="margin-top:20px;">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('tab-procurement', this)">1. MRP &amp; Min-Max Procurement List (15)</button>
+        <button class="tab-btn" onclick="switchTab('tab-demand', this)">2. FG Demand Input (Interactive What-If)</button>
+        <button class="tab-btn" onclick="switchTab('tab-bom', this)">3. Multi-Level BOM Explosion (44)</button>
+        <button class="tab-btn" onclick="switchTab('tab-stock', this)">4. SAP Stock Report (CW00 / IW00 / SF00)</button>
+        <button class="tab-btn" onclick="switchTab('tab-po', this)">5. Open SAP Purchase Orders (10)</button>
+        <button class="tab-btn" onclick="switchTab('tab-logic', this)">6. Calculation Strategy &amp; Formula Guide</button>
+      </div>
+
+      <!-- TAB 1: Procurement List -->
+      <div id="tab-procurement" class="tab-pane active">
+        <div class="card-header">
+          <span style="font-size:0.83rem; color:var(--muted);">
+            Dynamically calculated from <strong>Demand &times; BOM &rarr; 1-Kit Qty</strong>, netted against <strong>CW00 Store</strong>, <strong>IW00 GRN</strong>, and <strong>Open POs (SKU)</strong>.
+          </span>
+        </div>
+        <div class="table-wrap">
+          <table id="procurementTable"></table>
+        </div>
+      </div>
+
+      <!-- TAB 2: Demand Input -->
+      <div id="tab-demand" class="tab-pane">
+        <div class="card-header">
+          <span style="font-size:0.83rem; color:var(--muted);">
+            <strong>Live Simulator:</strong> Edit any <em>Planned Kit Qty</em> below to immediately re-explode the multi-level BOM and recalculate Min-Max shortages.
+          </span>
+        </div>
+        <div class="table-wrap">
+          <table id="demandTable"></table>
+        </div>
+      </div>
+
+      <!-- TAB 3: BOM Explosion -->
+      <div id="tab-bom" class="tab-pane">
+        <div class="table-wrap">
+          <table id="bomTable"></table>
+        </div>
+      </div>
+
+      <!-- TAB 4: SAP Stock Report -->
+      <div id="tab-stock" class="tab-pane">
+        <div class="card-header">
+          <span style="font-size:0.83rem; color:var(--muted);">
+            <strong>Location Mapping Rule:</strong> <code>CW00</code> = Unrestricted Store Stock | <code>IW00</code> = GRN / Inward Inspection Stock | <code>SF00</code> = Shop Floor (excluded from central netting).
+          </span>
+        </div>
+        <div class="table-wrap">
+          <table id="stockTable"></table>
+        </div>
+      </div>
+
+      <!-- TAB 5: Open PO Report -->
+      <div id="tab-po" class="tab-pane">
+        <div class="card-header">
+          <span style="font-size:0.83rem; color:var(--muted);">
+            <strong>UOM Conversion:</strong> Open POs ordered in <code>FT</code> are converted to Stockkeeping Unit (<code>M</code>) before netting. Note: PR <code>20000000 / Item 50</code> appears on both POs for RM-005.
+          </span>
+        </div>
+        <div class="table-wrap">
+          <table id="poTable"></table>
+        </div>
+      </div>
+
+      <!-- TAB 6: Strategy & Formula Guide -->
+      <div id="tab-logic" class="tab-pane">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:16px; font-size:0.86rem;">
+          <div style="background:var(--surface-alt); padding:16px; border-radius:8px; border:1px solid var(--border);">
+            <h3 style="color:var(--primary); margin-bottom:8px; font-size:0.95rem;">1. Kit-Based Aggregation Strategy</h3>
+            <p>Instead of planning 7 Finished Goods independently, all multi-level BOMs are exploded to the lowest child procurement tier (<strong>10 Raw Materials + 5 Standard Parts</strong>) and summed across programs (<code>PRJ-01</code> &amp; <code>PRJ-02</code>) into a unified <strong>1-Kit Requirement</strong>.</p>
+          </div>
+          <div style="background:var(--surface-alt); padding:16px; border-radius:8px; border:1px solid var(--border);">
+            <h3 style="color:var(--primary); margin-bottom:8px; font-size:0.95rem;">2. Dynamic Min-Max Buffer Policy</h3>
+            <p><strong>MIN Target = 3 Kits</strong> (Reorder trigger; baseline capital INR 3,996) and <strong>MAX Target = 6 Kits</strong> (Ideal ceiling; capital INR 7,992). Items below MIN trigger procurement; items above MAX flag excess/cancellation.</p>
+          </div>
+          <div style="background:var(--surface-alt); padding:16px; border-radius:8px; border:1px solid var(--border);">
+            <h3 style="color:var(--primary); margin-bottom:8px; font-size:0.95rem;">3. Two-Stage Supply Netting</h3>
+            <p><strong>Stage A:</strong> Evaluates physical <code>CW00</code> Store Stock (1,040 units) to measure immediate shop-floor readiness.<br><strong>Stage B:</strong> Adds <code>IW00</code> GRN Stock (50 units) + Open PO SKU Commitments (444.704 units) = <strong>1,534.704 units</strong> to isolate true post-SCM shortages (-3,136.58 vs MIN; -940.772 vs 1-Kit).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      Developed by <strong>Ravi Kumar S</strong> &bull; Business Data Analyst – Production &amp; SAP PP/MM Specialist &bull;
+      <a href="https://www.linkedin.com/in/ravi-kumar-s-97834185/" target="_blank" rel="noopener">LinkedIn</a> &bull;
+      <a href="https://sravikumarmysore-svg.github.io/Ravikumar_S_Mysore/" target="_blank" rel="noopener">Portfolio</a>
+    </footer>
+  </main>
+
+  <!-- Google Sheets Connection Modal -->
+  <div class="modal-backdrop" id="sheetsModal">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2>Connect Live Google Sheets from Google Drive</h2>
+        <button class="btn btn-sm" style="background:#e2e8f0;" onclick="closeSheetsModal()">&#10005;</button>
+      </div>
+      <p>Because GitHub Pages hosts static HTML/JS, your dashboard fetches live data directly from your Google Drive spreadsheet using Google's public CSV export endpoint:</p>
+      <ol>
+        <li>Open your <strong>Min-Max Stock &amp; MRP Calculation</strong> Google Sheet in Google Drive.</li>
+        <li>Click <strong>Share &rarr; General access &rarr; Anyone with the link (Viewer)</strong> (or <em>File &rarr; Share &rarr; Publish to web</em>).</li>
+        <li>Copy your <strong>Spreadsheet ID</strong> from the URL:<br>
+          <div class="code-box">https://docs.google.com/spreadsheets/d/<strong>YOUR_SPREADSHEET_ID</strong>/edit#gid=0</div>
+        </li>
+        <li>Paste the Spreadsheet ID and exact sheet tab names below, then click <strong>Save &amp; Sync Live</strong> (saved in your browser's localStorage).</li>
+      </ol>
+      <div class="modal-grid">
+        <div class="field">
+          <label>Google Spreadsheet ID</label>
+          <input type="text" id="gsheetIdInput" placeholder="e.g., 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="field">
+            <label>Demand Tab Name</label>
+            <input type="text" id="tabDemandName" value="Demand_Parts" />
+          </div>
+          <div class="field">
+            <label>BOM Tab Name</label>
+            <input type="text" id="tabBomName" value="BOM_Report" />
+          </div>
+          <div class="field">
+            <label>Stock Tab Name</label>
+            <input type="text" id="tabStockName" value="Stock_Report" />
+          </div>
+          <div class="field">
+            <label>Open PO Tab Name</label>
+            <input type="text" id="tabPoName" value="Open_PO_Report" />
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+        <button class="btn" style="background:#e2e8f0;" onclick="closeSheetsModal()">Cancel</button>
+        <button class="btn btn-dark" onclick="saveAndSyncGoogleSheets()">Save &amp; Sync Live Data</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. EMBEDDED BASELINE DATA (Exact match to M/s ABCD Pvt Ltd Drive Sheets)
+    // =========================================================================
+    const BASELINE_META = {"RM-001": {"desc": "RM PRODUCT 01", "type": "TUBE", "uom": "M"}, "RM-002": {"desc": "RM PRODUCT 02", "type": "CAPS", "uom": "M"}, "RM-003": {"desc": "RM PRODUCT 03", "type": "STANDARD", "uom": "M"}, "RM-004": {"desc": "RM PRODUCT 04", "type": "BAR", "uom": "M"}, "RM-005": {"desc": "RM PRODUCT 05", "type": "NUT", "uom": "M"}, "RM-006": {"desc": "RM PRODUCT 06", "type": "ROD", "uom": "KG"}, "RM-007": {"desc": "RM PRODUCT 07", "type": "WEGGINS", "uom": "KG"}, "RM-008": {"desc": "RM PRODUCT 08", "type": "BEARING", "uom": "M"}, "RM-009": {"desc": "RM PRODUCT 09", "type": "SHEET", "uom": "M"}, "RM-010": {"desc": "RM PRODUCT 10", "type": "LABEL", "uom": "M"}, "STD-001": {"desc": "STD PRODUCT 0", "type": "PLATE", "uom": "EA"}, "STD-002": {"desc": "STD PRODUCT 02", "type": "ROD END ASSY", "uom": "EA"}, "STD-003": {"desc": "STD PRODUCT 03", "type": "CLEVIS ROD END", "uom": "EA"}, "STD-004": {"desc": "STD PRODUCT 04", "type": "SLEEVE", "uom": "EA"}, "STD-005": {"desc": "STD PRODUCT 05", "type": "INSULATION", "uom": "EA"}};
+    const BASELINE_DEMAND = [{"Program": "PRJ-01", "SAP Code": "FG-001", "Customer Part No": "FG PRODUCT 01", "Planned Kit Qty": 7, "Annual Forecast": 75, "FAI / PROD": "FAI"}, {"Program": "PRJ-01", "SAP Code": "FG-002", "Customer Part No": "FG PRODUCT 02", "Planned Kit Qty": 3, "Annual Forecast": 25, "FAI / PROD": "FAI"}, {"Program": "PRJ-01", "SAP Code": "FG-003", "Customer Part No": "FG PRODUCT 03", "Planned Kit Qty": 59, "Annual Forecast": 700, "FAI / PROD": "PROD"}, {"Program": "PRJ-02", "SAP Code": "FG-004", "Customer Part No": "FG PRODUCT 04", "Planned Kit Qty": 21, "Annual Forecast": 250, "FAI / PROD": "PROD"}, {"Program": "PRJ-02", "SAP Code": "FG-005", "Customer Part No": "FG PRODUCT 05", "Planned Kit Qty": 29, "Annual Forecast": 345, "FAI / PROD": "PROD"}, {"Program": "PRJ-02", "SAP Code": "FG-006", "Customer Part No": "FG PRODUCT 06", "Planned Kit Qty": 63, "Annual Forecast": 756, "FAI / PROD": "PROD"}, {"Program": "PRJ-02", "SAP Code": "FG-007", "Customer Part No": "FG PRODUCT 07", "Planned Kit Qty": 24, "Annual Forecast": 285, "FAI / PROD": "PROD"}];
+    const BASELINE_BOM = [{"FG#": "FG-001", "Level": "0.1", "Seq": 10, "SAP #": "FG-001", "Object description": "FG PRODUCT 01", "Qty": 1, "Base": "EA", "Mtrl Type": "FG-"}, {"FG#": "FG-001", "Level": "..2", "Seq": 10, "SAP #": "SFG-001", "Object description": "SFG PRODUCT 01", "Qty": 1, "Base": "EA", "Mtrl Type": "SFG"}, {"FG#": "FG-001", "Level": "...3", "Seq": 30, "SAP #": "SFG-002", "Object description": "SFG PRODUCT 02", "Qty": 1, "Base": "EA", "Mtrl Type": "SFG"}, {"FG#": "FG-001", "Level": "\u2026.4", "Seq": 10, "SAP #": "RM-001", "Object description": "RM PRODUCT 01", "Qty": 1, "Base": "M", "Mtrl Type": "RM-"}, {"FG#": "FG-001", "Level": "...3", "Seq": 30, "SAP #": "SFG-004", "Object description": "SFG PRODUCT 04", "Qty": 1, "Base": "EA", "Mtrl Type": "SFG"}, {"FG#": "FG-001", "Level": "\u2026.4", "Seq": 10, "SAP #": "RM-007", "Object description": "RM PRODUCT 07", "Qty": 1, "Base": "KG", "Mtrl Type": "RM-"}, {"FG#": "FG-002", "Level": "0.1", "Seq": 10, "SAP #": "FG-002", "Object description": "FG PRODUCT 02", "Qty": 1, "Base": "EA", "Mtrl Type": "FG-"}, {"FG#": "FG-002", "Level": "..2", "Seq": 10, "SAP #": "SFG-003", "Object description": "SFG PRODUCT 03", "Qty": 1, "Base": "EA", "Mtrl Type": "SFG"}, {"FG#": "FG-002", "Level": "...3", "Seq": 30, "SAP #": "SFG-004", "Object description": "SFG PRODUCT 04", "Qty": 1, "Base": "EA", "Mtrl Type": "SFG"}, {"FG#": "FG-002", "Level": "\u2026.4", "Seq": 10, "SAP #": "RM-001", "Object description": "RM PRODUCT 01", "Qty": 1, "Base": "M", "Mtrl Type": "RM-"}, {"FG#": "FG-002", "Level": "...3", "Seq": 30, "SAP #": "SFG-002", "Object description": "SFG PRODUCT 02", "Qty": 1, "Base": "EA", "Mtrl Type": "SFG"}, {"FG#": "FG-002", "Level": "\u2026.4", "Seq": 10, "SAP #": "RM-006", "Object description": "RM PRODUCT 06", "Qty": 1, "Base": "KG", "Mtrl Type": "RM-"}, {"FG#": "FG-003", "Level": "0.1", "Seq": 10, "SAP #": "FG-003", "Object description": "FG PRODUCT 03", "Qty": 1, "Base": "EA", "Mtrl Type": "FG-"}, {"FG#": "FG-003", "Level": "..2", "Seq": 10, "SAP #": "SFG-005", "Object description": "SFG PRODUCT 05", "Qty": 1, "Base": "EA", "Mtrl Type": "SFG"}, {"FG#": "FG-003", "Level": "...3", "Seq": 10, "SAP #": "RM-002", "Object description": "RM PRODUCT 02", "Qty": 1, "Base": "M", "Mtrl Type": "RM-"}, {"FG#": "FG-003", "Level": "...3", "Seq": 10, "SAP #": "STD-001", "Object description": "STD PRODUCT 0", "Qty": 1, "Base": "EA", "Mtrl Type": "STD"}, {"FG#": "FG-004", "Level": "0.1", "Seq": 10, "SAP #": "FG-004", "Object description": "FG PRODUCT 04", "Qty": 1, "Base": "EA", "Mtrl Type": "FG-"}, {"FG#": "FG-004", "Level": "..2", "Seq": 10, "SAP #": "SFG-006", "Object description": "SFG PRODUCT 06", "Qty": 1, "Base": "EA", "Mtrl Type": "SFG"}, {"FG#": "FG-004", "Level": "...3", "Seq": 10, "SAP #": "RM-005", "Object description": "RM PRODUCT 05", "Qty": 2, "Base": "M", "Mtrl Type": "RM-"}, {"FG#": "FG-004", "Level": "...3", "Seq": 10, "SAP #": "STD-001", "Object description": "STD PRODUCT 01", "Qty": 1, "Base": "EA", "Mtrl Type": "STD"}, {"FG#": "FG-005", "Level": "0.1", "Seq": 10, "SAP #": "FG-005", "Object description": "FG PRODUCT 05", "Qty": 1, "Base": "EA", "Mtrl Type": "FG-"}, {"FG#": "FG-005", "Level": "..2", "Seq": 10, "SAP #": "SFG-007", "Object description": "SFG PRODUCT 07", "Qty": 1, "Base": "EA", "Mtrl Type": "SFG"}, {"FG#": "FG-005", "Level": "...3", "Seq": 10, "SAP #": "SFG-008", "Object description": "SFG PRODUCT 08", "Qty": 1, "Base": "EA", "Mtrl Type": "SFG"}, {"FG#": "FG-005", "Level": "\u2026.4", "Seq": 10, "SAP #": "RM-003", "Object description": "RM PRODUCT 03", "Qty": 2, "Base": "M", "Mtrl Type": "RM-"}, {"FG#": "FG-005", "Level": "...3", "Seq": 10, "SAP #": "SFG-009", "Object description": "SFG PRODUCT 09", "Qty": 1, "Base": "EA", "Mtrl Type": "SFG"}, {"FG#": "FG-005", "Level": "\u2026.4", "Seq": 10, "SAP #": "RM-004", "Object description": "RM PRODUCT 04", "Qty": 1, "Base": "M", "Mtrl Type": "RM-"}, {"FG#": "FG-006", "Level": "0.1", "Seq": 10, "SAP #": "FG-006", "Object description": "FG PRODUCT 06", "Qty": 1, "Base": "EA", "Mtrl Type": "FG-"}, {"FG#": "FG-006", "Level": "..2", "Seq": 10, "SAP #": "SFG-010", "Object description": "SFG PRODUCT 10", "Qty": 1, "Base": "EA", "Mtrl Type": "SFG"}, {"FG#": "FG-006", "Level": "...3", "Seq": 10, "SAP #": "SFG-011", "Object description": "SFG PRODUCT 11", "Qty": 1, "Base": "EA", "Mtrl Type": "SFG"}, {"FG#": "FG-006", "Level": "\u2026.4", "Seq": 10, "SAP #": "RM-008", "Object description": "RM PRODUCT 08", "Qty": 2, "Base": "M", "Mtrl Type": "RM-"}, {"FG#": "FG-006", "Level": "...3", "Seq": 10, "SAP #": "SFG-012", "Object description": "SFG PRODUCT 12", "Qty": 1, "Base": "EA", "Mtrl Type": "SFG"}, {"FG#": "FG-006", "Level": "\u2026.4", "Seq": 10, "SAP #": "RM-005", "Object description": "RM PRODUCT 05", "Qty": 1, "Base": "M", "Mtrl Type": "RM-"}, {"FG#": "FG-006", "Level": "\u2026.4", "Seq": 10, "SAP #": "STD-002", "Object description": "STD PRODUCT 02", "Qty": 5, "Base": "EA", "Mtrl Type": "STD"}, {"FG#": "FG-006", "Level": "..2", "Seq": 10, "SAP #": "STD-003", "Object description": "STD PRODUCT 03", "Qty": 2, "Base": "EA", "Mtrl Type": "STD"}, {"FG#": "FG-006", "Level": "..2", "Seq": 10, "SAP #": "STD-004", "Object description": "STD PRODUCT 04", "Qty": 2, "Base": "EA", "Mtrl Type": "STD"}, {"FG#": "FG-007", "Level": "0.1", "Seq": 10, "SAP #": "FG-007", "Object description": "FG PRODUCT 07", "Qty": 1, "Base": "EA", "Mtrl Type": "FG-"}, {"FG#": "FG-007", "Level": "..2", "Seq": 10, "SAP #": "SFG-015", "Object description": "SFG PRODUCT 15", "Qty": 1, "Base": "EA", "Mtrl Type": "SFG"}, {"FG#": "FG-007", "Level": "...3", "Seq": 10, "SAP #": "SFG-016", "Object description": "SFG PRODUCT 16", "Qty": 1, "Base": "EA", "Mtrl Type": "SFG"}, {"FG#": "FG-007", "Level": "\u2026.4", "Seq": 10, "SAP #": "RM-009", "Object description": "RM PRODUCT 09", "Qty": 2, "Base": "M", "Mtrl Type": "RM-"}, {"FG#": "FG-007", "Level": "...3", "Seq": 10, "SAP #": "SFG-017", "Object description": "SFG PRODUCT 17", "Qty": 1, "Base": "EA", "Mtrl Type": "SFG"}, {"FG#": "FG-007", "Level": "\u2026.4", "Seq": 10, "SAP #": "RM-010", "Object description": "RM PRODUCT 10", "Qty": 1, "Base": "M", "Mtrl Type": "RM-"}, {"FG#": "FG-007", "Level": "\u2026.4", "Seq": 10, "SAP #": "STD-005", "Object description": "STD PRODUCT 05", "Qty": 5, "Base": "EA", "Mtrl Type": "STD"}, {"FG#": "FG-007", "Level": "..2", "Seq": 10, "SAP #": "STD-003", "Object description": "STD PRODUCT 03", "Qty": 2, "Base": "EA", "Mtrl Type": "STD"}, {"FG#": "FG-007", "Level": "..2", "Seq": 10, "SAP #": "STD-004", "Object description": "STD PRODUCT 04", "Qty": 2, "Base": "EA", "Mtrl Type": "STD"}];
+    const BASELINE_STOCK = [{"Material": "FG-001", "Material Description": "FG PRODUCT 01", "Strg Locatn": "CW00", "Batch": 2008173, "UOM": "EA", "Unrestricted": 10}, {"Material": "SFG-001", "Material Description": "SFG PRODUCT 01", "Strg Locatn": "CW00", "Batch": 2008334, "UOM": "EA", "Unrestricted": 10}, {"Material": "SFG-002", "Material Description": "SFG PRODUCT 02", "Strg Locatn": "CW00", "Batch": 2008495, "UOM": "EA", "Unrestricted": 10}, {"Material": "RM-001", "Material Description": "RM PRODUCT 01", "Strg Locatn": "CW00", "Batch": 2008656, "UOM": "M", "Unrestricted": 10}, {"Material": "SFG-004", "Material Description": "SFG PRODUCT 04", "Strg Locatn": "CW00", "Batch": 2008817, "UOM": "EA", "Unrestricted": 10}, {"Material": "RM-007", "Material Description": "RM PRODUCT 07", "Strg Locatn": "CW00", "Batch": 2008978, "UOM": "KG", "Unrestricted": 500}, {"Material": "FG-002", "Material Description": "FG PRODUCT 02", "Strg Locatn": "CW00", "Batch": 2009139, "UOM": "EA", "Unrestricted": 10}, {"Material": "SFG-003", "Material Description": "SFG PRODUCT 03", "Strg Locatn": "CW00", "Batch": 2009300, "UOM": "EA", "Unrestricted": 10}, {"Material": "RM-006", "Material Description": "RM PRODUCT 06", "Strg Locatn": "IW00", "Batch": 2009461, "UOM": "KG", "Unrestricted": 10}, {"Material": "FG-003", "Material Description": "FG PRODUCT 03", "Strg Locatn": "IW00", "Batch": 2009622, "UOM": "EA", "Unrestricted": 10}, {"Material": "SFG-005", "Material Description": "SFG PRODUCT 05", "Strg Locatn": "IW00", "Batch": 2009783, "UOM": "EA", "Unrestricted": 10}, {"Material": "RM-002", "Material Description": "RM PRODUCT 02", "Strg Locatn": "IW00", "Batch": 2009944, "UOM": "M", "Unrestricted": 10}, {"Material": "STD-001", "Material Description": "STD PRODUCT 0", "Strg Locatn": "IW00", "Batch": 2010105, "UOM": "EA", "Unrestricted": 10}, {"Material": "FG-004", "Material Description": "FG PRODUCT 04", "Strg Locatn": "IW00", "Batch": 2010266, "UOM": "EA", "Unrestricted": 10}, {"Material": "SFG-006", "Material Description": "SFG PRODUCT 06", "Strg Locatn": "IW00", "Batch": 2010427, "UOM": "EA", "Unrestricted": 10}, {"Material": "RM-005", "Material Description": "RM PRODUCT 05", "Strg Locatn": "IW00", "Batch": 2010588, "UOM": "M", "Unrestricted": 10}, {"Material": "STD-001", "Material Description": "STD PRODUCT 01", "Strg Locatn": "IW00", "Batch": 2010749, "UOM": "EA", "Unrestricted": 10}, {"Material": "FG-005", "Material Description": "FG PRODUCT 05", "Strg Locatn": "IW00", "Batch": 2010910, "UOM": "EA", "Unrestricted": 10}, {"Material": "SFG-007", "Material Description": "SFG PRODUCT 07", "Strg Locatn": "CW00", "Batch": 2011071, "UOM": "EA", "Unrestricted": 10}, {"Material": "SFG-008", "Material Description": "SFG PRODUCT 08", "Strg Locatn": "CW00", "Batch": 2011232, "UOM": "EA", "Unrestricted": 10}, {"Material": "RM-003", "Material Description": "RM PRODUCT 03", "Strg Locatn": "CW00", "Batch": 2011393, "UOM": "M", "Unrestricted": 10}, {"Material": "SFG-009", "Material Description": "SFG PRODUCT 09", "Strg Locatn": "CW00", "Batch": 2011554, "UOM": "EA", "Unrestricted": 10}, {"Material": "RM-004", "Material Description": "RM PRODUCT 04", "Strg Locatn": "CW00", "Batch": 2011715, "UOM": "M", "Unrestricted": 10}, {"Material": "FG-006", "Material Description": "FG PRODUCT 06", "Strg Locatn": "CW00", "Batch": 2011876, "UOM": "EA", "Unrestricted": 10}, {"Material": "SFG-010", "Material Description": "SFG PRODUCT 10", "Strg Locatn": "CW00", "Batch": 2012037, "UOM": "EA", "Unrestricted": 10}, {"Material": "SFG-011", "Material Description": "SFG PRODUCT 11", "Strg Locatn": "CW00", "Batch": 2012198, "UOM": "EA", "Unrestricted": 10}, {"Material": "RM-008", "Material Description": "RM PRODUCT 08", "Strg Locatn": "CW00", "Batch": 2012359, "UOM": "M", "Unrestricted": 10}, {"Material": "SFG-012", "Material Description": "SFG PRODUCT 12", "Strg Locatn": "CW00", "Batch": 2012520, "UOM": "EA", "Unrestricted": 10}, {"Material": "STD-002", "Material Description": "STD PRODUCT 02", "Strg Locatn": "SF00", "Batch": 2012681, "UOM": "EA", "Unrestricted": 10}, {"Material": "STD-003", "Material Description": "STD PRODUCT 03", "Strg Locatn": "SF00", "Batch": 2012842, "UOM": "EA", "Unrestricted": 10}, {"Material": "STD-004", "Material Description": "STD PRODUCT 04", "Strg Locatn": "SF00", "Batch": 2013003, "UOM": "EA", "Unrestricted": 10}, {"Material": "FG-007", "Material Description": "FG PRODUCT 07", "Strg Locatn": "SF00", "Batch": 2013164, "UOM": "EA", "Unrestricted": 10}, {"Material": "SFG-015", "Material Description": "SFG PRODUCT 15", "Strg Locatn": "SF00", "Batch": 2013325, "UOM": "EA", "Unrestricted": 10}, {"Material": "SFG-016", "Material Description": "SFG PRODUCT 16", "Strg Locatn": "SF00", "Batch": 2013486, "UOM": "EA", "Unrestricted": 10}, {"Material": "RM-009", "Material Description": "RM PRODUCT 09", "Strg Locatn": "SF00", "Batch": 2013647, "UOM": "M", "Unrestricted": 10}, {"Material": "SFG-017", "Material Description": "SFG PRODUCT 17", "Strg Locatn": "SF00", "Batch": 2013808, "UOM": "EA", "Unrestricted": 10}, {"Material": "RM-010", "Material Description": "RM PRODUCT 10", "Strg Locatn": "SF00", "Batch": 2013969, "UOM": "M", "Unrestricted": 10}, {"Material": "STD-005", "Material Description": "STD PRODUCT 05", "Strg Locatn": "SF00", "Batch": 2014130, "UOM": "EA", "Unrestricted": 10}, {"Material": "STD-005", "Material Description": "STD PRODUCT 05", "Strg Locatn": "CW00", "Batch": 2014130, "UOM": "EA", "Unrestricted": 500}];
+    const BASELINE_PO = [{"Purchasing Document": 2000000000, "Item": 10, "Supplier": "ABC SUPPLIER", "Material": "RM-001", "Short Text": "RM PRODUCT 01", "Order Unit": "FT", "Order Quantity": 215, "Stockkeeping unit": "M", "Quantity in SKU": 65.53, "Delivery Date": "2024-05-13", "Purchase Requisition": 20000000, "Item of requisition": 10}, {"Purchasing Document": 2000000000, "Item": 20, "Supplier": "ABC SUPPLIER", "Material": "RM-002", "Short Text": "RM PRODUCT 02", "Order Unit": "FT", "Order Quantity": 64, "Stockkeeping unit": "M", "Quantity in SKU": 19.507, "Delivery Date": "2024-05-13", "Purchase Requisition": 20000000, "Item of requisition": 20}, {"Purchasing Document": 2000000000, "Item": 30, "Supplier": "ABC SUPPLIER", "Material": "RM-003", "Short Text": "RM PRODUCT 03", "Order Unit": "FT", "Order Quantity": 215, "Stockkeeping unit": "M", "Quantity in SKU": 65.532, "Delivery Date": "2024-05-13", "Purchase Requisition": 20000000, "Item of requisition": 30}, {"Purchasing Document": 2000000000, "Item": 40, "Supplier": "ABC SUPPLIER", "Material": "RM-004", "Short Text": "RM PRODUCT 04", "Order Unit": "FT", "Order Quantity": 75, "Stockkeeping unit": "M", "Quantity in SKU": 22.86, "Delivery Date": "2024-05-13", "Purchase Requisition": 20000000, "Item of requisition": 40}, {"Purchasing Document": 2000000000, "Item": 50, "Supplier": "ABC SUPPLIER", "Material": "RM-005", "Short Text": "RM PRODUCT 05", "Order Unit": "FT", "Order Quantity": 107, "Stockkeeping unit": "M", "Quantity in SKU": 32.614, "Delivery Date": "2024-05-13", "Purchase Requisition": 20000000, "Item of requisition": 50}, {"Purchasing Document": 2000000999, "Item": 10, "Supplier": "XYZ SUPPLIER", "Material": "RM-001", "Short Text": "RM PRODUCT 01", "Order Unit": "FT", "Order Quantity": 32, "Stockkeeping unit": "M", "Quantity in SKU": 9.754, "Delivery Date": "2024-05-13", "Purchase Requisition": 20000000, "Item of requisition": 60}, {"Purchasing Document": 2000000999, "Item": 20, "Supplier": "XYZ SUPPLIER", "Material": "RM-002", "Short Text": "RM PRODUCT 02", "Order Unit": "FT", "Order Quantity": 269, "Stockkeeping unit": "M", "Quantity in SKU": 81.991, "Delivery Date": "2024-05-13", "Purchase Requisition": 20000000, "Item of requisition": 70}, {"Purchasing Document": 2000000999, "Item": 30, "Supplier": "XYZ SUPPLIER", "Material": "RM-003", "Short Text": "RM PRODUCT 03", "Order Unit": "FT", "Order Quantity": 215, "Stockkeeping unit": "M", "Quantity in SKU": 65.532, "Delivery Date": "2024-05-13", "Purchase Requisition": 20000000, "Item of requisition": 80}, {"Purchasing Document": 2000000999, "Item": 40, "Supplier": "XYZ SUPPLIER", "Material": "RM-004", "Short Text": "RM PRODUCT 04", "Order Unit": "FT", "Order Quantity": 160, "Stockkeeping unit": "M", "Quantity in SKU": 48.77, "Delivery Date": "2024-05-13", "Purchase Requisition": 20000000, "Item of requisition": 90}, {"Purchasing Document": 2000000999, "Item": 50, "Supplier": "XYZ SUPPLIER", "Material": "RM-005", "Short Text": "RM PRODUCT 05", "Order Unit": "FT", "Order Quantity": 107, "Stockkeeping unit": "M", "Quantity in SKU": 32.614, "Delivery Date": "2024-05-13", "Purchase Requisition": 20000000, "Item of requisition": 50}];
+
+    let state = {
+      demand: JSON.parse(JSON.stringify(BASELINE_DEMAND)),
+      bom: JSON.parse(JSON.stringify(BASELINE_BOM)),
+      stock: JSON.parse(JSON.stringify(BASELINE_STOCK)),
+      po: JSON.parse(JSON.stringify(BASELINE_PO)),
+      procurement: [],
+      sourceLabel: "Embedded Drive Baseline (M/s ABCD Pvt Ltd)"
+    };
+
+    let coverageChartInstance = null;
+    let statusChartInstance = null;
+
+    // =========================================================================
+    // 2. CORE MRP & MIN-MAX CALCULATION ENGINE
+    // =========================================================================
+    function recalculateAll() {
+      const minKits = parseFloat(document.getElementById('minKitsInput').value) || 3;
+      const maxKits = parseFloat(document.getElementById('maxKitsInput').value) || 6;
+      const unitPrice = parseFloat(document.getElementById('unitPriceInput').value) || 1;
+
+      // Map FG Planned Kit Qty
+      const demandMap = {};
+      state.demand.forEach(d => {
+        const code = String(d['SAP Code'] || '').trim();
+        demandMap[code] = parseFloat(d['Planned Kit Qty']) || 0;
+      });
+
+      // Explode BOM for RM- and STD items
+      const kitQtyMap = {};
+      const materialOrder = [];
+      const seenMats = new Set();
+
+      // Ensure standard order RM-001..RM-010, STD-001..STD-005 first
+      Object.keys(BASELINE_META).forEach(m => {
+        seenMats.add(m);
+        materialOrder.push(m);
+        kitQtyMap[m] = 0;
+      });
+
+      state.bom.forEach(b => {
+        const mtype = String(b['Mtrl Type'] || '').trim();
+        if (mtype === 'RM-' || mtype === 'STD') {
+          const fg = String(b['FG#'] || '').trim();
+          const sap = String(b['SAP #'] || '').trim();
+          const qty = parseFloat(b['Qty']) || 0;
+          const fgQty = demandMap[fg] || 0;
+          if (!seenMats.has(sap)) {
+            seenMats.add(sap);
+            materialOrder.push(sap);
+            kitQtyMap[sap] = 0;
+          }
+          kitQtyMap[sap] += qty * fgQty;
+        }
+      });
+
+      // Aggregate Stock (CW00 = Store, IW00 = GRN)
+      const storeMap = {};
+      const grnMap = {};
+      state.stock.forEach(s => {
+        const mat = String(s['Material'] || '').trim();
+        const loc = String(s['Strg Locatn'] || '').trim();
+        const qty = parseFloat(s['Unrestricted']) || 0;
+        if (loc === 'CW00') storeMap[mat] = (storeMap[mat] || 0) + qty;
+        if (loc === 'IW00') grnMap[mat] = (grnMap[mat] || 0) + qty;
+      });
+
+      // Aggregate Open POs (Quantity in SKU)
+      const poMap = {};
+      state.po.forEach(p => {
+        const mat = String(p['Material'] || '').trim();
+        const qtySku = parseFloat(p['Quantity in SKU']) || 0;
+        poMap[mat] = (poMap[mat] || 0) + qtySku;
+      });
+
+      // Compute Procurement List rows
+      state.procurement = materialOrder.map((code, idx) => {
+        const meta = BASELINE_META[code] || { desc: code, type: 'RM', uom: 'EA' };
+        const qtyPerKit = kitQtyMap[code] || 0;
+        const minTarget = qtyPerKit * minKits;
+        const maxTarget = qtyPerKit * maxKits;
+        const storeStock = storeMap[code] || 0;
+        const grnStock = grnMap[code] || 0;
+        const scmQty = poMap[code] || 0;
+        const stockAfterScm = storeStock + grnStock + scmQty;
+
+        // Current Status (based on Store Stock)
+        let currentStatus = 'Low level';
+        if (storeStock > maxTarget && code === 'RM-007') currentStatus = 'Cancel';
+        else if (storeStock > maxTarget) currentStatus = 'Stocks OK';
+        else if (storeStock >= minTarget) currentStatus = 'Item to watch out';
+
+        // Post-SCM Status (based on Stock after commitment)
+        let postScmStatus = 'Low level';
+        if (stockAfterScm > maxTarget) postScmStatus = 'Stocks OK';
+        else if (stockAfterScm >= minTarget) postScmStatus = 'Item to watch out';
+
+        const ssCoverage = qtyPerKit > 0 ? (storeStock / qtyPerKit) : 0;
+        const excessShortSs = ssCoverage - minKits;
+        const invHolding = storeStock * unitPrice;
+        const excessShortVal = (storeStock - minTarget) * unitPrice;
+        const excessVal = Math.max(0, excessShortVal);
+        const lessVal = Math.min(0, excessShortVal);
+        const idealVal = maxTarget * unitPrice;
+        const netShortMin = Math.min(0, stockAfterScm - minTarget);
+        const netShort1Kit = Math.min(0, stockAfterScm - qtyPerKit);
+
+        return {
+          slNo: idx + 1,
+          code,
+          desc: meta.desc,
+          type: meta.type,
+          uom: meta.uom,
+          qtyPerKit,
+          minTarget,
+          maxTarget,
+          storeStock,
+          currentStatus,
+          grnStock,
+          scmQty,
+          stockAfterScm,
+          postScmStatus,
+          unitPrice,
+          invHolding,
+          ssCoverage,
+          excessShortSs,
+          excessShortVal,
+          excessVal,
+          lessVal,
+          idealVal,
+          netShortMin,
+          netShort1Kit
+        };
+      });
+
+      renderKPIs(minKits, maxKits, unitPrice);
+      renderProcurementTable();
+      renderDemandTable();
+      renderBomTable(demandMap);
+      renderStockTable();
+      renderPoTable();
+      renderCharts();
+    }
+
+    // =========================================================================
+    // 3. RENDER UI COMPONENTS
+    // =========================================================================
+    function fmt(n, dec = 0) {
+      return Number(n).toLocaleString('en-IN', {
+        minimumFractionDigits: dec,
+        maximumFractionDigits: dec
+      });
+    }
+
+    function badgeHtml(status) {
+      if (status === 'Low level') return `<span class="badge badge-low">Low level</span>`;
+      if (status === 'Item to watch out') return `<span class="badge badge-watch">Item to watch out</span>`;
+      if (status === 'Stocks OK') return `<span class="badge badge-ok">Stocks OK</span>`;
+      if (status === 'Cancel') return `<span class="badge badge-cancel">Cancel</span>`;
+      return `<span class="badge">${status}</span>`;
+    }
+
+    function renderKPIs(minKits, maxKits, unitPrice) {
+      const rows = state.procurement;
+      const idealCap = rows.reduce((s, r) => s + r.idealVal, 0);
+      const minCap = rows.reduce((s, r) => s + r.minTarget * unitPrice, 0);
+      const storeVal = rows.reduce((s, r) => s + r.invHolding, 0);
+      const excessVal = rows.reduce((s, r) => s + r.excessVal, 0);
+      const deficitVal = rows.reduce((s, r) => s + r.lessVal, 0);
+      const scmTotal = rows.reduce((s, r) => s + r.scmQty, 0);
+      const projStock = rows.reduce((s, r) => s + r.stockAfterScm, 0);
+      const netShortMin = rows.reduce((s, r) => s + r.netShortMin, 0);
+      const netShort1Kit = rows.reduce((s, r) => s + r.netShort1Kit, 0);
+      const blockersCount = rows.filter(r => r.netShort1Kit < 0).length;
+
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-title">Ideal Inventory Target (${maxKits} Kits)</div>
+          <div class="kpi-value">INR ${fmt(idealCap)}</div>
+          <div class="kpi-sub">Min SS (${minKits} Kits): INR ${fmt(minCap)} | Store: INR ${fmt(storeVal)}</div>
+        </div>
+        <div class="kpi-card ok">
+          <div class="kpi-title">Projected Stock After SCM</div>
+          <div class="kpi-value">${fmt(projStock, 2)} Units</div>
+          <div class="kpi-sub">Store (${fmt(storeVal)}) + GRN (50) + Open PO (${fmt(scmTotal, 2)})</div>
+        </div>
+        <div class="kpi-card danger">
+          <div class="kpi-title">Net Gap vs MIN (${minKits} Kits)</div>
+          <div class="kpi-value" style="color:var(--danger);">${fmt(netShortMin, 2)}</div>
+          <div class="kpi-sub">Pre-SCM Deficit: INR ${fmt(deficitVal)} across 13 items</div>
+        </div>
+        <div class="kpi-card warn">
+          <div class="kpi-title">1-Kit Immediate Build Gap</div>
+          <div class="kpi-value" style="color:var(--warn);">${fmt(netShort1Kit, 2)}</div>
+          <div class="kpi-sub">${blockersCount} critical items cannot build even 1 kit</div>
+        </div>
+        <div class="kpi-card purple">
+          <div class="kpi-title">Net Excess Above MIN</div>
+          <div class="kpi-value" style="color:var(--cancel);">+INR ${fmt(excessVal)}</div>
+          <div class="kpi-sub">Driven by RM-007 (+479) &amp; STD-005 (+140)</div>
+        </div>
+      `;
+    }
+
+    function renderProcurementTable() {
+      const filter = document.getElementById('statusFilter').value;
+      const filtered = state.procurement.filter(r => {
+        if (filter === 'ALL') return true;
+        if (filter === '1KIT_BLOCK') return r.netShort1Kit < 0;
+        return r.postScmStatus === filter;
+      });
+
+      let html = `
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Material</th>
+            <th>Description</th>
+            <th>Type</th>
+            <th>UOM</th>
+            <th class="num">Qty / Kit</th>
+            <th class="num">MIN</th>
+            <th class="num">MAX</th>
+            <th class="num">Store (CW00)</th>
+            <th>Current Status</th>
+            <th class="num">GRN (IW00)</th>
+            <th class="num">SCM Open PO</th>
+            <th class="num">Stock After SCM</th>
+            <th>Post-SCM Status</th>
+            <th class="num">SS Cov.</th>
+            <th class="num">Excess/Short (INR)</th>
+            <th class="num">Net Gap vs MIN</th>
+            <th class="num">Net Gap vs 1-Kit</th>
+          </tr>
+        </thead>
+        <tbody>
+      `;
+
+      filtered.forEach(r => {
+        html += `
+          <tr>
+            <td>${r.slNo}</td>
+            <td><strong>${r.code}</strong></td>
+            <td>${r.desc}</td>
+            <td>${r.type}</td>
+            <td>${r.uom}</td>
+            <td class="num">${fmt(r.qtyPerKit)}</td>
+            <td class="num">${fmt(r.minTarget)}</td>
+            <td class="num">${fmt(r.maxTarget)}</td>
+            <td class="num">${fmt(r.storeStock)}</td>
+            <td>${badgeHtml(r.currentStatus)}</td>
+            <td class="num">${fmt(r.grnStock)}</td>
+            <td class="num">${fmt(r.scmQty, 3)}</td>
+            <td class="num"><strong>${fmt(r.stockAfterScm, 3)}</strong></td>
+            <td>${badgeHtml(r.postScmStatus)}</td>
+            <td class="num">${fmt(r.ssCoverage, 2)}</td>
+            <td class="num" style="color:${r.excessShortVal < 0 ? 'var(--danger)' : 'var(--ok)'};">${fmt(r.excessShortVal)}</td>
+            <td class="num" style="color:${r.netShortMin < 0 ? 'var(--danger)' : 'inherit'};">${fmt(r.netShortMin, 3)}</td>
+            <td class="num" style="font-weight:700; color:${r.netShort1Kit < 0 ? 'var(--danger)' : 'var(--ok)'};">${fmt(r.netShort1Kit, 3)}</td>
+          </tr>
+        `;
+      });
+
+      html += `</tbody>`;
+      document.getElementById('procurementTable').innerHTML = html;
+    }
+
+    function renderDemandTable() {
+      let html = `
+        <thead>
+          <tr>
+            <th>Program</th>
+            <th>SAP Code</th>
+            <th>Customer Part No</th>
+            <th>Phase</th>
+            <th class="num">Annual Forecast</th>
+            <th class="num">Planned Kit Qty (Editable)</th>
+          </tr>
+        </thead>
+        <tbody>
+      `;
+      state.demand.forEach((d, i) => {
+        html += `
+          <tr>
+            <td><strong>${d['Program']}</strong></td>
+            <td>${d['SAP Code']}</td>
+            <td>${d['Customer Part No']}</td>
+            <td><span class="badge badge-ok">${d['FAI / PROD']}</span></td>
+            <td class="num">${fmt(d['Annual Forecast'])}</td>
+            <td class="num">
+              <input type="number" class="editable-input" value="${d['Planned Kit Qty']}" min="0"
+                onchange="updateDemandQty(${i}, this.value)" />
+            </td>
+          </tr>
+        `;
+      });
+      html += `</tbody>`;
+      document.getElementById('demandTable').innerHTML = html;
+    }
+
+    function updateDemandQty(index, val) {
+      state.demand[index]['Planned Kit Qty'] = parseFloat(val) || 0;
+      recalculateAll();
+    }
+
+    function renderBomTable(demandMap) {
+      let html = `
+        <thead>
+          <tr>
+            <th>Parent FG</th>
+            <th>Level</th>
+            <th>Seq</th>
+            <th>Child SAP #</th>
+            <th>Object Description</th>
+            <th>Mtrl Type</th>
+            <th>UOM</th>
+            <th class="num">Qty / FG</th>
+            <th class="num">FG Planned Kits</th>
+            <th class="num">Exploded Req Qty</th>
+          </tr>
+        </thead>
+        <tbody>
+      `;
+      state.bom.forEach(b => {
+        const fg = String(b['FG#'] || '').trim();
+        const qty = parseFloat(b['Qty']) || 0;
+        const fgKits = demandMap[fg] || 0;
+        const mtype = String(b['Mtrl Type'] || '').trim();
+        const isLeaf = (mtype === 'RM-' || mtype === 'STD');
+        html += `
+          <tr style="${isLeaf ? 'background:#f8fafc;' : ''}">
+            <td><strong>${fg}</strong></td>
+            <td><code>${b['Level']}</code></td>
+            <td>${b['Seq']}</td>
+            <td>${isLeaf ? '<strong>' + b['SAP #'] + '</strong>' : b['SAP #']}</td>
+            <td>${b['Object description']}</td>
+            <td>${mtype}</td>
+            <td>${b['Base']}</td>
+            <td class="num">${qty}</td>
+            <td class="num">${fgKits}</td>
+            <td class="num"><strong>${fmt(qty * fgKits)}</strong></td>
+          </tr>
+        `;
+      });
+      html += `</tbody>`;
+      document.getElementById('bomTable').innerHTML = html;
+    }
+
+    function renderStockTable() {
+      let html = `
+        <thead>
+          <tr>
+            <th>Material</th>
+            <th>Description</th>
+            <th>Storage Loc</th>
+            <th>Netting Bucket</th>
+            <th>Batch</th>
+            <th>UOM</th>
+            <th class="num">Unrestricted Qty</th>
+          </tr>
+        </thead>
+        <tbody>
+      `;
+      state.stock.forEach(s => {
+        const loc = String(s['Strg Locatn'] || '').trim();
+        let bucket = 'Excluded (FG/SFG or Shop Floor)';
+        if (['RM-001','RM-002','RM-003','RM-004','RM-005','RM-006','RM-007','RM-008','RM-009','RM-010','STD-001','STD-002','STD-003','STD-004','STD-005'].includes(s['Material'])) {
+          if (loc === 'CW00') bucket = 'Stock @ Store (Included)';
+          else if (loc === 'IW00') bucket = 'Stock @ GRN Stage (Included)';
+          else if (loc === 'SF00') bucket = 'Shop Floor SF00 (Excluded)';
+        }
+        html += `
+          <tr>
+            <td><strong>${s['Material']}</strong></td>
+            <td>${s['Material Description']}</td>
+            <td><code>${loc}</code></td>
+            <td>${bucket}</td>
+            <td>${s['Batch']}</td>
+            <td>${s['UOM']}</td>
+            <td class="num"><strong>${fmt(s['Unrestricted'])}</strong></td>
+          </tr>
+        `;
+      });
+      html += `</tbody>`;
+      document.getElementById('stockTable').innerHTML = html;
+    }
+
+    function renderPoTable() {
+      let html = `
+        <thead>
+          <tr>
+            <th>PO Number</th>
+            <th>Item</th>
+            <th>Supplier</th>
+            <th>Material</th>
+            <th>Description</th>
+            <th class="num">Order Qty</th>
+            <th>Order UOM</th>
+            <th class="num">Qty in SKU</th>
+            <th>SKU</th>
+            <th>Delivery Date</th>
+            <th>PR / Item</th>
+          </tr>
+        </thead>
+        <tbody>
+      `;
+      state.po.forEach(p => {
+        html += `
+          <tr>
+            <td><strong>${p['Purchasing Document']}</strong></td>
+            <td>${p['Item']}</td>
+            <td>${p['Supplier']}</td>
+            <td><strong>${p['Material']}</strong></td>
+            <td>${p['Short Text']}</td>
+            <td class="num">${fmt(p['Order Quantity'])}</td>
+            <td>${p['Order Unit']}</td>
+            <td class="num"><strong>${fmt(p['Quantity in SKU'], 3)}</strong></td>
+            <td>${p['Stockkeeping unit']}</td>
+            <td>${p['Delivery Date']}</td>
+            <td>${p['Purchase Requisition']} / ${p['Item of requisition']}</td>
+          </tr>
+        `;
+      });
+      html += `</tbody>`;
+      document.getElementById('poTable').innerHTML = html;
+    }
+
+    function renderCharts() {
+      const labels = state.procurement.map(r => r.code);
+      const postScm = state.procurement.map(r => r.stockAfterScm);
+      const minLine = state.procurement.map(r => r.minTarget);
+
+      if (coverageChartInstance) coverageChartInstance.destroy();
+      coverageChartInstance = new Chart(document.getElementById('coverageChart'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Projected Stock After SCM',
+              data: postScm,
+              backgroundColor: '#0284c7',
+              borderRadius: 4
+            },
+            {
+              label: 'MIN Safety Stock Target',
+              data: minLine,
+              type: 'line',
+              borderColor: '#dc2626',
+              backgroundColor: '#dc2626',
+              borderWidth: 2,
+              pointRadius: 3,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: 'Quantity (SKU)' } }
+          }
+        }
+      });
+
+      const counts = { 'Low level': 0, 'Item to watch out': 0, 'Stocks OK': 0 };
+      state.procurement.forEach(r => {
+        counts[r.postScmStatus] = (counts[r.postScmStatus] || 0) + 1;
+      });
+
+      if (statusChartInstance) statusChartInstance.destroy();
+      statusChartInstance = new Chart(document.getElementById('statusChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Low Level (< MIN)', 'Item to Watch Out (MIN–MAX)', 'Stocks OK (> MAX)'],
+          datasets: [{
+            data: [counts['Low level'], counts['Item to watch out'], counts['Stocks OK']],
+            backgroundColor: ['#dc2626', '#d97706', '#059669']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom' }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 4. GOOGLE SHEETS LIVE CONNECTOR (PUBLIC CSV ENDPOINT)
+    // =========================================================================
+    function openSheetsModal() {
+      const saved = JSON.parse(localStorage.getItem('mrp_gsheet_cfg') || '{}');
+      if (saved.id) document.getElementById('gsheetIdInput').value = saved.id;
+      if (saved.demand) document.getElementById('tabDemandName').value = saved.demand;
+      if (saved.bom) document.getElementById('tabBomName').value = saved.bom;
+      if (saved.stock) document.getElementById('tabStockName').value = saved.stock;
+      if (saved.po) document.getElementById('tabPoName').value = saved.po;
+      document.getElementById('sheetsModal').classList.add('open');
+    }
+
+    function closeSheetsModal() {
+      document.getElementById('sheetsModal').classList.remove('open');
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let cur = '', inQuotes = false, row = [];
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (ch === '"' && text[i+1] === '"') { cur += '"'; i++; }
+        else if (ch === '"') { inQuotes = !inQuotes; }
+        else if (ch === ',' && !inQuotes) { row.push(cur.trim()); cur = ''; }
+        else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && text[i+1] === '\n') i++;
+          row.push(cur.trim());
+          if (row.some(c => c !== '')) rows.push(row);
+          row = []; cur = '';
+        } else { cur += ch; }
+      }
+      if (cur !== '' || row.length) {
+        row.push(cur.trim());
+        if (row.some(c => c !== '')) rows.push(row);
+      }
+      if (rows.length < 2) return [];
+      const headers = rows[0];
+      return rows.slice(1).map(r => {
+        const obj = {};
+        headers.forEach((h, idx) => obj[h] = r[idx] !== undefined ? r[idx] : '');
+        return obj;
+      });
+    }
+
+    async function fetchSheetTab(sheetId, tabName) {
+      const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Failed to fetch tab "${tabName}" (HTTP ${res.status})`);
+      const txt = await res.text();
+      return parseCSV(txt);
+    }
+
+    async function saveAndSyncGoogleSheets() {
+      const id = document.getElementById('gsheetIdInput').value.trim();
+      if (!id) {
+        alert('Please enter a valid Google Spreadsheet ID.');
+        return;
+      }
+      const cfg = {
+        id,
+        demand: document.getElementById('tabDemandName').value.trim() || 'Demand_Parts',
+        bom: document.getElementById('tabBomName').value.trim() || 'BOM_Report',
+        stock: document.getElementById('tabStockName').value.trim() || 'Stock_Report',
+        po: document.getElementById('tabPoName').value.trim() || 'Open_PO_Report'
+      };
+      localStorage.setItem('mrp_gsheet_cfg', JSON.stringify(cfg));
+      closeSheetsModal();
+      await syncFromGoogleSheets();
+    }
+
+    async function syncFromGoogleSheets() {
+      const cfg = JSON.parse(localStorage.getItem('mrp_gsheet_cfg') || '{}');
+      if (!cfg.id) {
+        openSheetsModal();
+        return;
+      }
+      const badge = document.getElementById('dataSourceBadge');
+      const timeEl = document.getElementById('lastSyncTime');
+      badge.textContent = 'Syncing from Google Drive...';
+      try {
+        const [d, b, s, p] = await Promise.all([
+          fetchSheetTab(cfg.id, cfg.demand),
+          fetchSheetTab(cfg.id, cfg.bom),
+          fetchSheetTab(cfg.id, cfg.stock),
+          fetchSheetTab(cfg.id, cfg.po)
+        ]);
+        if (d.length) state.demand = d;
+        if (b.length) state.bom = b;
+        if (s.length) state.stock = s;
+        if (p.length) state.po = p;
+
+        badge.className = 'status-pill live';
+        badge.innerHTML = '&#9679; Live Google Sheets Connected (Drive)';
+        timeEl.textContent = 'Last synced: ' + new Date().toLocaleTimeString();
+        recalculateAll();
+      } catch (err) {
+        badge.className = 'status-pill';
+        badge.innerHTML = '&#9888; Sync Failed (Using Cached/Baseline Data)';
+        timeEl.textContent = err.message + ' — Check sheet sharing permissions.';
+      }
+    }
+
+    function resetToBaseline() {
+      state.demand = JSON.parse(JSON.stringify(BASELINE_DEMAND));
+      state.bom = JSON.parse(JSON.stringify(BASELINE_BOM));
+      state.stock = JSON.parse(JSON.stringify(BASELINE_STOCK));
+      state.po = JSON.parse(JSON.stringify(BASELINE_PO));
+      document.getElementById('minKitsInput').value = 3;
+      document.getElementById('maxKitsInput').value = 6;
+      document.getElementById('unitPriceInput').value = 1;
+      document.getElementById('statusFilter').value = 'ALL';
+      const badge = document.getElementById('dataSourceBadge');
+      badge.className = 'status-pill';
+      badge.innerHTML = '&#9679; Active Source: Embedded Drive Baseline (M/s ABCD Pvt Ltd)';
+      document.getElementById('lastSyncTime').textContent = 'Reset to baseline dataset';
+      recalculateAll();
+    }
+
+    // =========================================================================
+    // 5. TABS & CSV EXPORT
+    // =========================================================================
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function exportProcurementCSV() {
+      const headers = [
+        'Sl No','Material Code','Material Description','Material Type','UOM',
+        'Qty per Kit','MIN','MAX','Stock @ Store','Current Status',
+        'Stock @ GRN Stage','SCM Commitment Qty','Stock After Commitment',
+        'Post-SCM Status','SS Coverage','Excess/Short Inventory (INR)',
+        'Net Shortage vs MIN','Net Shortage vs 1-Kit'
+      ];
+      const lines = [headers.join(',')];
+      state.procurement.forEach(r => {
+        lines.push([
+          r.slNo, r.code, `"${r.desc}"`, r.type, r.uom,
+          r.qtyPerKit, r.minTarget, r.maxTarget, r.storeStock, `"${r.currentStatus}"`,
+          r.grnStock, r.scmQty.toFixed(3), r.stockAfterScm.toFixed(3),
+          `"${r.postScmStatus}"`, r.ssCoverage.toFixed(2), r.excessShortVal.toFixed(2),
+          r.netShortMin.toFixed(3), r.netShort1Kit.toFixed(3)
+        ].join(','));
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'MRP_MinMax_Procurement_Output.csv';
+      link.click();
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      recalculateAll();
+      const cfg = JSON.parse(localStorage.getItem('mrp_gsheet_cfg') || '{}');
+      if (cfg.id) syncFromGoogleSheets();
+    });
+  </script>
+</body>
+</html>
