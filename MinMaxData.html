@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Min-Max Stock &amp; MRP Calculation Engine | Ravi Kumar S</title>
-  <meta name="description" content="Interactive Multi-Level BOM Explosion, Min-Max Safety Stock &amp; MRP Shortage Engine connected to Google Sheets by Ravi Kumar S." />
+  <title>Min-Max Stock & MRP Calculation Engine | Ravi Kumar S</title>
+  <meta name="description" content="Interactive Multi-Level BOM Explosion, Min-Max Safety Stock & MRP Shortage Engine connected to Google Sheets by Ravi Kumar S." />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -358,8 +358,8 @@
 
   <header class="topbar">
     <div>
-      <h1>Min-Max Stock &amp; MRP Calculation Simulator</h1>
-      <p>Multi-Level BOM Explosion, Kit-Based Safety Stock &amp; Open PO Netting Engine &bull; M/s ABCD Pvt Ltd</p>
+      <h1>Min-Max Stock & MRP Calculation Simulator</h1>
+      <p>Multi-Level BOM Explosion, Kit-Based Safety Stock & Open PO Netting Engine &bull; M/s ABCD Pvt Ltd</p>
     </div>
     <div class="topbar-actions">
       <button class="btn btn-primary" onclick="openSheetsModal()">&#9881; Connect Google Sheets (Drive)</button>
@@ -433,12 +433,12 @@
     <!-- Multi-Tab MRP Engine Workspace -->
     <section class="card" style="margin-top:20px;">
       <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab('tab-procurement', this)">1. MRP &amp; Min-Max Procurement List (15)</button>
+        <button class="tab-btn active" onclick="switchTab('tab-procurement', this)">1. MRP & Min-Max Procurement List (15)</button>
         <button class="tab-btn" onclick="switchTab('tab-demand', this)">2. FG Demand Input (Interactive What-If)</button>
         <button class="tab-btn" onclick="switchTab('tab-bom', this)">3. Multi-Level BOM Explosion (44)</button>
         <button class="tab-btn" onclick="switchTab('tab-stock', this)">4. SAP Stock Report (CW00 / IW00 / SF00)</button>
         <button class="tab-btn" onclick="switchTab('tab-po', this)">5. Open SAP Purchase Orders (10)</button>
-        <button class="tab-btn" onclick="switchTab('tab-logic', this)">6. Calculation Strategy &amp; Formula Guide</button>
+        <button class="tab-btn" onclick="switchTab('tab-logic', this)">6. Calculation Strategy & Formula Guide</button>
       </div>
 
       <!-- TAB 1: Procurement List -->
@@ -501,7 +501,7 @@
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:16px; font-size:0.86rem;">
           <div style="background:var(--surface-alt); padding:16px; border-radius:8px; border:1px solid var(--border);">
             <h3 style="color:var(--primary); margin-bottom:8px; font-size:0.95rem;">1. Kit-Based Aggregation Strategy</h3>
-            <p>Instead of planning 7 Finished Goods independently, all multi-level BOMs are exploded to the lowest child procurement tier (<strong>10 Raw Materials + 5 Standard Parts</strong>) and summed across programs (<code>PRJ-01</code> &amp; <code>PRJ-02</code>) into a unified <strong>1-Kit Requirement</strong>.</p>
+            <p>Instead of planning 7 Finished Goods independently, all multi-level BOMs are exploded to the lowest child procurement tier (<strong>10 Raw Materials + 5 Standard Parts</strong>) and summed across programs (<code>PRJ-01</code> & <code>PRJ-02</code>) into a unified <strong>1-Kit Requirement</strong>.</p>
           </div>
           <div style="background:var(--surface-alt); padding:16px; border-radius:8px; border:1px solid var(--border);">
             <h3 style="color:var(--primary); margin-bottom:8px; font-size:0.95rem;">2. Dynamic Min-Max Buffer Policy</h3>
@@ -516,7 +516,7 @@
     </section>
 
     <footer class="footer">
-      Developed by <strong>Ravi Kumar S</strong> &bull; Business Data Analyst – Production &amp; SAP PP/MM Specialist &bull;
+      Developed by <strong>Ravi Kumar S</strong> &bull; Business Data Analyst – Production & SAP PP/MM Specialist &bull;
       <a href="https://www.linkedin.com/in/ravi-kumar-s-97834185/" target="_blank" rel="noopener">LinkedIn</a> &bull;
       <a href="https://sravikumarmysore-svg.github.io/Ravikumar_S_Mysore/" target="_blank" rel="noopener">Portfolio</a>
     </footer>
@@ -531,12 +531,12 @@
       </div>
       <p>Because GitHub Pages hosts static HTML/JS, your dashboard fetches live data directly from your Google Drive spreadsheet using Google's public CSV export endpoint:</p>
       <ol>
-        <li>Open your <strong>Min-Max Stock &amp; MRP Calculation</strong> Google Sheet in Google Drive.</li>
+        <li>Open your <strong>Min-Max Stock & MRP Calculation</strong> Google Sheet in Google Drive.</li>
         <li>Click <strong>Share &rarr; General access &rarr; Anyone with the link (Viewer)</strong> (or <em>File &rarr; Share &rarr; Publish to web</em>).</li>
         <li>Copy your <strong>Spreadsheet ID</strong> from the URL:<br>
           <div class="code-box">https://docs.google.com/spreadsheets/d/<strong>YOUR_SPREADSHEET_ID</strong>/edit#gid=0</div>
         </li>
-        <li>Paste the Spreadsheet ID and exact sheet tab names below, then click <strong>Save &amp; Sync Live</strong> (saved in your browser's localStorage).</li>
+        <li>Paste the Spreadsheet ID and exact sheet tab names below, then click <strong>Save & Sync Live</strong> (saved in your browser's localStorage).</li>
       </ol>
       <div class="modal-grid">
         <div class="field">
@@ -564,7 +564,7 @@
       </div>
       <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
         <button class="btn" style="background:#e2e8f0;" onclick="closeSheetsModal()">Cancel</button>
-        <button class="btn btn-dark" onclick="saveAndSyncGoogleSheets()">Save &amp; Sync Live Data</button>
+        <button class="btn btn-dark" onclick="saveAndSyncGoogleSheets()">Save & Sync Live Data</button>
       </div>
     </div>
   </div>
@@ -777,7 +777,7 @@
         <div class="kpi-card purple">
           <div class="kpi-title">Net Excess Above MIN</div>
           <div class="kpi-value" style="color:var(--cancel);">+INR ${fmt(excessVal)}</div>
-          <div class="kpi-sub">Driven by RM-007 (+479) &amp; STD-005 (+140)</div>
+          <div class="kpi-sub">Driven by RM-007 (+479) & STD-005 (+140)</div>
         </div>
       `;
     }
