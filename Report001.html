@@ -1,250 +1,543 @@
-<!-- Paste inside <head> or your main stylesheet for MRP Dashboard & Print-to-PDF support -->
-<style>
-  .mrp-section {
-    max-width: 1100px;
-    margin: 24px auto;
-    padding: 20px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    color: #0f172a;
-  }
-  .mrp-header {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    border-bottom: 2px solid #1e3a8a;
-    padding-bottom: 12px;
-    margin-bottom: 18px;
-  }
-  .mrp-header h2 {
-    margin: 0;
-    font-size: 1.35rem;
-    color: #1e3a8a;
-  }
-  .mrp-actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .mrp-btn {
-    padding: 8px 14px;
-    border-radius: 6px;
-    border: 1px solid #1e3a8a;
-    background: #1e3a8a;
-    color: #ffffff;
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-    text-decoration: none;
-  }
-  .mrp-btn.secondary {
-    background: #f8fafc;
-    color: #1e3a8a;
-  }
-  .mrp-kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 12px;
-    margin-bottom: 20px;
-  }
-  .mrp-kpi-card {
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
-    border-left: 4px solid #1e3a8a;
-    border-radius: 6px;
-    padding: 12px 14px;
-  }
-  .mrp-kpi-card.alert { border-left-color: #dc2626; }
-  .mrp-kpi-card.warn { border-left-color: #d97706; }
-  .mrp-kpi-label {
-    font-size: 0.78rem;
-    text-transform: uppercase;
-    color: #475569;
-    font-weight: 600;
-  }
-  .mrp-kpi-val {
-    font-size: 1.4rem;
-    font-weight: 700;
-    margin: 4px 0;
-  }
-  .mrp-kpi-sub {
-    font-size: 0.78rem;
-    color: #64748b;
-  }
-  .mrp-table-wrap { overflow-x: auto; }
-  .mrp-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.85rem;
-  }
-  .mrp-table th {
-    background: #1e3a8a;
-    color: #ffffff;
-    text-align: left;
-    padding: 9px 10px;
-    white-space: nowrap;
-  }
-  .mrp-table td {
-    padding: 8px 10px;
-    border-bottom: 1px solid #e2e8f0;
-  }
-  .mrp-table tr:nth-child(even) { background: #f8fafc; }
-  .num { text-align: right; font-variant-numeric: tabular-nums; }
-  .badge {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
-  .badge-crit { background: #fee2e2; color: #991b1b; }
-  .badge-hold { background: #fef3c7; color: #92400e; }
-  .badge-ok { background: #dcfce7; color: #166534; }
-  @media print {
-    .no-print { display: none !important; }
-    .mrp-section { border: none; padding: 0; margin: 0; box-shadow: none; }
-    .mrp-kpi-grid { grid-template-columns: repeat(4, 1fr); }
-    .mrp-table th { background: #1e3a8a !important; color: #fff !important; -webkit-print-color-adjust: exact; }
-  }
-</style>
-
-<!-- Paste inside <body> where you want the MRP & Material Shortage Dashboard -->
-<section class="mrp-section" id="mrp-dashboard">
-  <div class="mrp-header">
-    <div>
-      <h2>Rolling 90-Day Material Requirement Summary</h2>
-      <small id="mrp-sync-status" style="color:#475569;">Source: Multi-Level BOM Explosion (CTB-1 / CTB-2 / CTB-3) | Ravi Kumar S</small>
-    </div>
-    <div class="mrp-actions no-print">
-      <a class="mrp-btn secondary" href="index.html" target="_self">← Portfolio Home</a>
-      <button class="mrp-btn secondary" type="button" onclick="syncFromGoogleSheet()">Sync Live Sheet</button>
-      <button class="mrp-btn" type="button" onclick="window.print()">Export PDF</button>
-    </div>
-  </div>
-
-  <div class="mrp-kpi-grid">
-    <div class="mrp-kpi-card">
-      <div class="mrp-kpi-label">90-Day FG Net Build</div>
-      <div class="mrp-kpi-val">7,230 EA</div>
-      <div class="mrp-kpi-sub">7,500 Gross − 270 FG/WIP Holding</div>
-    </div>
-    <div class="mrp-kpi-card alert">
-      <div class="mrp-kpi-label">RM Net Pending PR (90d)</div>
-      <div class="mrp-kpi-val">12,760 M</div>
-      <div class="mrp-kpi-sub">13,315 Gross | 375 Stock | 480 PO/PR</div>
-    </div>
-    <div class="mrp-kpi-card alert">
-      <div class="mrp-kpi-label">STD Net Pending PR (90d)</div>
-      <div class="mrp-kpi-val">19,730 EA</div>
-      <div class="mrp-kpi-sub">21,430 Gross | 500 Stock | 2,100 PO/PR</div>
-    </div>
-    <div class="mrp-kpi-card warn">
-      <div class="mrp-kpi-label">Zero-Demand Open PO/PR</div>
-      <div class="mrp-kpi-val">1,200 Units</div>
-      <div class="mrp-kpi-sub">7 SKUs (300 M RM + 900 EA STD) to Hold</div>
-    </div>
-  </div>
-
-  <div class="mrp-table-wrap">
-    <table class="mrp-table" id="mrp-table">
-      <thead>
-        <tr>
-          <th>Material</th>
-          <th>Description</th>
-          <th>UOM</th>
-          <th class="num">MRP Stock</th>
-          <th class="num">Open PO</th>
-          <th class="num">Open PR</th>
-          <th class="num">90d Gross Req</th>
-          <th class="num">Day 0–30 Net</th>
-          <th class="num">90d Net PR Req</th>
-          <th>Action Flag</th>
-        </tr>
-      </thead>
-      <tbody id="mrp-tbody"></tbody>
-    </table>
-  </div>
-</section>
-
-<script>
-  const SHEET_ID = "1CwAdgkpWn5C5PoE7KgjLXEq5DxKKcxh7RMFWvK8qw14";
-  const SHEET_TAB = "Material_Requirement_Coverage";
-
-  // Verified baseline dataset from Report.xlsx
-  const fallbackMRPData = [
-    { mtrl: "STD005", desc: "STD Product 05", uom: "EA", stock: 0, po: 150, pr: 150, req90: 8280, net30: 1980, net90: 7980, status: "CRITICAL SHORTAGE" },
-    { mtrl: "STD001", desc: "STD Product 01", uom: "EA", stock: 0, po: 150, pr: 150, req90: 8020, net30: 1720, net90: 7720, status: "CRITICAL SHORTAGE" },
-    { mtrl: "RM004",  desc: "RM Product 04",  uom: "M",  stock: 125, po: 15, pr: 15, req90: 4150, net30: 995, net90: 3995, status: "CRITICAL SHORTAGE" },
-    { mtrl: "RM002",  desc: "RM Product 02",  uom: "M",  stock: 0, po: 15, pr: 15, req90: 2650, net30: 620, net90: 2620, status: "CRITICAL SHORTAGE" },
-    { mtrl: "RM007",  desc: "RM Product 07",  uom: "M",  stock: 0, po: 15, pr: 15, req90: 2590, net30: 560, net90: 2560, status: "CRITICAL SHORTAGE" },
-    { mtrl: "STD002", desc: "STD Product 02", uom: "EA", stock: 0, po: 150, pr: 150, req90: 2660, net30: 360, net90: 2360, status: "CRITICAL SHORTAGE" },
-    { mtrl: "STD003", desc: "STD Product 03", uom: "EA", stock: 500, po: 150, pr: 150, req90: 2470, net30: 0, net90: 1670, status: "CRITICAL SHORTAGE" },
-    { mtrl: "RM003",  desc: "RM Product 03",  uom: "M",  stock: 0, po: 15, pr: 15, req90: 1340, net30: 310, net90: 1310, status: "CRITICAL SHORTAGE" },
-    { mtrl: "RM001",  desc: "RM Product 01",  uom: "M",  stock: 125, po: 15, pr: 15, req90: 1350, net30: 195, net90: 1195, status: "CRITICAL SHORTAGE" },
-    { mtrl: "RM008",  desc: "RM Product 08",  uom: "M",  stock: 125, po: 15, pr: 15, req90: 1235, net30: 80, net90: 1080, status: "CRITICAL SHORTAGE" },
-    { mtrl: "RM005",  desc: "RM Product 05",  uom: "M",  stock: 0, po: 45, pr: 45, req90: 0, net30: 0, net90: 0, status: "HOLD / CANCEL PO" },
-    { mtrl: "RM006",  desc: "RM Product 06",  uom: "M",  stock: 0, po: 45, pr: 45, req90: 0, net30: 0, net90: 0, status: "HOLD / CANCEL PO" },
-    { mtrl: "RM009",  desc: "RM Product 09",  uom: "M",  stock: 0, po: 30, pr: 30, req90: 0, net30: 0, net90: 0, status: "HOLD / CANCEL PO" },
-    { mtrl: "RM010",  desc: "RM Product 10",  uom: "M",  stock: 0, po: 30, pr: 30, req90: 0, net30: 0, net90: 0, status: "HOLD / CANCEL PO" },
-    { mtrl: "STD004", desc: "STD Product 04", uom: "EA", stock: 0, po: 150, pr: 150, req90: 0, net30: 0, net90: 0, status: "HOLD / CANCEL PO" },
-    { mtrl: "STD006", desc: "STD Product 06", uom: "EA", stock: 0, po: 150, pr: 150, req90: 0, net30: 0, net90: 0, status: "HOLD / CANCEL PO" },
-    { mtrl: "STD007", desc: "STD Product 07", uom: "EA", stock: 0, po: 150, pr: 150, req90: 0, net30: 0, net90: 0, status: "HOLD / CANCEL PO" }
-  ];
-
-  function renderMRPTable(rows) {
-    const tbody = document.getElementById("mrp-tbody");
-    tbody.innerHTML = rows.map(r => {
-      const badgeClass = r.status.includes("CRITICAL") ? "badge-crit" : (r.status.includes("HOLD") || r.status.includes("ZERO") ? "badge-hold" : "badge-ok");
-      return `<tr>
-        <td><strong>${r.mtrl}</strong></td>
-        <td>${r.desc}</td>
-        <td>${r.uom}</td>
-        <td class="num">${Number(r.stock).toLocaleString()}</td>
-        <td class="num">${Number(r.po).toLocaleString()}</td>
-        <td class="num">${Number(r.pr).toLocaleString()}</td>
-        <td class="num">${Number(r.req90).toLocaleString()}</td>
-        <td class="num">${Number(r.net30).toLocaleString()}</td>
-        <td class="num"><strong>${Number(r.net90).toLocaleString()}</strong></td>
-        <td><span class="badge ${badgeClass}">${r.status}</span></td>
-      </tr>`;
-    }).join("");
-  }
-
-  async function syncFromGoogleSheet() {
-    const statusEl = document.getElementById("mrp-sync-status");
-    try {
-      const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(SHEET_TAB)}`;
-      const res = await fetch(url);
-      const text = await res.text();
-      const json = JSON.parse(text.substring(47, text.length - 2));
-      const parsed = json.table.rows
-        .map(r => r.c.map(cell => (cell ? cell.v : "")))
-        .filter(c => c[0] && String(c[0]).match(/^(RM|STD)\d+/))
-        .map(c => ({
-          mtrl: c[0],
-          desc: c[1],
-          uom: c[2],
-          stock: c[5] || 0,
-          po: c[6] || 0,
-          pr: c[7] || 0,
-          req90: c[11] || 0,
-          net30: c[22] || 0,
-          net90: c[26] || 0,
-          status: c[27] || "COVERED"
-        }));
-      if (parsed.length > 0) {
-        renderMRPTable(parsed);
-        statusEl.textContent = "Live Sync Active: Connected to Google Sheet (" + new Date().toLocaleTimeString() + ")";
-      }
-    } catch (err) {
-      renderMRPTable(fallbackMRPData);
-      statusEl.textContent = "Showing Verified Snapshot (Set Google Sheet sharing to 'Anyone with the link: Viewer' for live sync)";
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rolling 90-Day MRP & Material Requirement Summary | Ravi Kumar S</title>
+  <style>
+    * {
+      box-sizing: border-box;
     }
-  }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #f1f5f9;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #0f172a;
+    }
+    .mrp-section {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    .mrp-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 2px solid #1e3a8a;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+    .mrp-header h2 {
+      margin: 0 0 4px 0;
+      font-size: 1.35rem;
+      color: #1e3a8a;
+    }
+    .mrp-subtitle {
+      font-size: 0.8rem;
+      color: #475569;
+    }
+    .mrp-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .mrp-btn {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid #1e3a8a;
+      background: #1e3a8a;
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+    .mrp-btn.secondary {
+      background: #f8fafc;
+      color: #1e3a8a;
+    }
+    .mrp-btn:hover {
+      opacity: 0.92;
+    }
+    .mrp-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .mrp-kpi-card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-top: 3px solid #1e3a8a;
+      border-radius: 6px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+    .mrp-kpi-card.alert {
+      border-top-color: #dc2626;
+    }
+    .mrp-kpi-card.warn {
+      border-top-color: #d97706;
+    }
+    .mrp-kpi-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: #475569;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .mrp-kpi-val {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin: 4px 0;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+    }
+    .mrp-kpi-sub {
+      font-size: 0.72rem;
+      color: #64748b;
+      line-height: 1.3;
+    }
+    .mrp-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .mrp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    .mrp-table th {
+      background: #1e3a8a;
+      color: #ffffff;
+      text-align: left;
+      padding: 9px 8px;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .mrp-table td {
+      padding: 8px 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .mrp-table tr:nth-child(even) {
+      background: #f8fafc;
+    }
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-crit {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .badge-hold {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .badge-ok {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .mrp-footer {
+      margin-top: 20px;
+      padding-top: 12px;
+      border-top: 1px solid #cbd5e1;
+      text-align: center;
+      font-size: 0.8rem;
+      color: #475569;
+    }
+    .mrp-footer a {
+      color: #1e3a8a;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .mrp-footer a:hover {
+      text-decoration: underline;
+    }
 
-  renderMRPTable(fallbackMRPData);
-</script>
+    /* Portrait 1-Page-Wide Print Configuration */
+    @page {
+      size: A4 portrait;
+      margin: 10mm 8mm;
+    }
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+        margin: 0;
+        width: 100%;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .mrp-section {
+        max-width: 100% !important;
+        width: 100% !important;
+        border: none;
+        padding: 0;
+        margin: 0;
+        box-shadow: none;
+      }
+      .mrp-header {
+        margin-bottom: 10px;
+        padding-bottom: 8px;
+      }
+      .mrp-header h2 {
+        font-size: 14pt;
+      }
+      .mrp-kpi-grid {
+        grid-template-columns: repeat(6, 1fr) !important;
+        gap: 6px !important;
+        margin-bottom: 12px !important;
+      }
+      .mrp-kpi-card {
+        padding: 6px 4px !important;
+      }
+      .mrp-kpi-label {
+        font-size: 6.2pt !important;
+      }
+      .mrp-kpi-val {
+        font-size: 10pt !important;
+      }
+      .mrp-kpi-sub {
+        font-size: 5.8pt !important;
+      }
+      .mrp-table-wrap {
+        overflow: visible !important;
+        width: 100% !important;
+      }
+      .mrp-table {
+        width: 100% !important;
+        table-layout: fixed !important;
+        font-size: 6.8pt !important;
+      }
+      .mrp-table th {
+        background: #1e3a8a !important;
+        color: #ffffff !important;
+        padding: 5px 3px !important;
+        white-space: normal !important;
+        word-wrap: break-word !important;
+        line-height: 1.15;
+      }
+      .mrp-table td {
+        padding: 4px 3px !important;
+        word-wrap: break-word !important;
+        overflow-wrap: break-word !important;
+      }
+      .mrp-table tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .mrp-table thead {
+        display: table-header-group;
+      }
+      /* Proportional column widths to fit A4 Portrait cleanly */
+      .mrp-table th:nth-child(1), .mrp-table td:nth-child(1) { width: 8%; }
+      .mrp-table th:nth-child(2), .mrp-table td:nth-child(2) { width: 15%; }
+      .mrp-table th:nth-child(3), .mrp-table td:nth-child(3) { width: 5%; }
+      .mrp-table th:nth-child(4), .mrp-table td:nth-child(4) { width: 8%; }
+      .mrp-table th:nth-child(5), .mrp-table td:nth-child(5) { width: 8%; }
+      .mrp-table th:nth-child(6), .mrp-table td:nth-child(6) { width: 8%; }
+      .mrp-table th:nth-child(7), .mrp-table td:nth-child(7) { width: 10%; }
+      .mrp-table th:nth-child(8), .mrp-table td:nth-child(8) { width: 10%; }
+      .mrp-table th:nth-child(9), .mrp-table td:nth-child(9) { width: 10%; }
+      .mrp-table th:nth-child(10), .mrp-table td:nth-child(10) { width: 18%; }
+
+      .badge {
+        font-size: 5.8pt !important;
+        padding: 1px 4px !important;
+        white-space: normal !important;
+        line-height: 1.1;
+      }
+      .mrp-footer {
+        font-size: 7.5pt;
+        margin-top: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <section class="mrp-section" id="mrp-dashboard">
+    <div class="mrp-header">
+      <div>
+        <h2 id="report-main-title">Rolling 90-Day MRP & Material Requirement Summary</h2>
+        <div class="mrp-subtitle" id="report-sub-title">
+          Executive Operations Cockpit • Rolling 3-Month Production Demand, Multi-Level BOM CTB Explosion & Material Shortage Engine
+        </div>
+        <small id="mrp-sync-status" style="color:#1e3a8a; font-weight:600; display:block; margin-top:4px;">
+          Connecting to live Google Sheet...
+        </small>
+      </div>
+      <div class="mrp-actions no-print">
+        <a class="mrp-btn secondary" href="index.html" target="_self">← Portfolio Home</a>
+        <button class="mrp-btn secondary" type="button" onclick="syncFromGoogleSheet()">Sync Live Sheet</button>
+        <button class="mrp-btn" type="button" onclick="window.print()">Export PDF</button>
+      </div>
+    </div>
+
+    <!-- Dynamic KPI Cards (Populated directly from Google Sheet Header Rows & Live Table Totals) -->
+    <div class="mrp-kpi-grid" id="mrp-kpi-grid">
+      <div class="mrp-kpi-card">
+        <div class="mrp-kpi-label" id="kpi-lbl-1">FG 90D Demand</div>
+        <div class="mrp-kpi-val" id="kpi-val-1">—</div>
+        <div class="mrp-kpi-sub" id="kpi-sub-1">Syncing from sheet...</div>
+      </div>
+      <div class="mrp-kpi-card">
+        <div class="mrp-kpi-label" id="kpi-lbl-2">FG & WIP Available</div>
+        <div class="mrp-kpi-val" id="kpi-val-2">—</div>
+        <div class="mrp-kpi-sub" id="kpi-sub-2">Syncing from sheet...</div>
+      </div>
+      <div class="mrp-kpi-card alert">
+        <div class="mrp-kpi-label" id="kpi-lbl-3">Net FG Shortage</div>
+        <div class="mrp-kpi-val" id="kpi-val-3">—</div>
+        <div class="mrp-kpi-sub" id="kpi-sub-3">Syncing from sheet...</div>
+      </div>
+      <div class="mrp-kpi-card">
+        <div class="mrp-kpi-label" id="kpi-lbl-4">RM 90D Demand</div>
+        <div class="mrp-kpi-val" id="kpi-val-4">—</div>
+        <div class="mrp-kpi-sub" id="kpi-sub-4">Syncing from sheet...</div>
+      </div>
+      <div class="mrp-kpi-card">
+        <div class="mrp-kpi-label" id="kpi-lbl-5">STD 90D Demand</div>
+        <div class="mrp-kpi-val" id="kpi-val-5">—</div>
+        <div class="mrp-kpi-sub" id="kpi-sub-5">Syncing from sheet...</div>
+      </div>
+      <div class="mrp-kpi-card warn">
+        <div class="mrp-kpi-label" id="kpi-lbl-6">Total Net Pending PR</div>
+        <div class="mrp-kpi-val" id="kpi-val-6">—</div>
+        <div class="mrp-kpi-sub" id="kpi-sub-6">Syncing from sheet...</div>
+      </div>
+    </div>
+
+    <div class="mrp-table-wrap">
+      <table class="mrp-table" id="mrp-table">
+        <thead>
+          <tr id="mrp-thead-row">
+            <th>Material</th>
+            <th>Description</th>
+            <th>UOM</th>
+            <th class="num">MRP Stock</th>
+            <th class="num">Open PO</th>
+            <th class="num">Open PR</th>
+            <th class="num">90d Gross Req</th>
+            <th class="num">Day 0–30 Net</th>
+            <th class="num">90d Net PR Req</th>
+            <th>Action Flag</th>
+          </tr>
+        </thead>
+        <tbody id="mrp-tbody">
+          <tr>
+            <td colspan="10" style="text-align:center; padding:18px; color:#64748b;">
+              Loading live MRP data from Google Sheet...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="mrp-footer">
+      Developed by <strong>Ravi Kumar S</strong> • Business Data Analyst – Production &amp; SAP PP/MM Specialist •
+      <a href="https://www.linkedin.com/in/ravi-kumar-s-97834185/" target="_blank" rel="noopener">LinkedIn</a> •
+      <a href="https://sravikumarmysore-svg.github.io/Ravikumar_S_Mysore/" target="_blank" rel="noopener">Portfolio</a>
+    </footer>
+  </section>
+
+  <script>
+    const SHEET_ID = "1CwAdgkpWn5C5PoE7KgjLXEq5DxKKcxh7RMFWvK8qw14";
+    const SHEET_TAB = "Material_Requirement_Coverage";
+    const CACHE_KEY = "mrp_dynamic_snapshot_v1";
+
+    function formatCell(val) {
+      if (val === null || val === undefined || val === "") return "";
+      if (typeof val === "number") return val.toLocaleString();
+      return String(val).trim();
+    }
+
+    function updateDynamicHeaders(rawRows, parsedMaterials) {
+      // Extract non-empty cells per row from the top summary block (rows 0 to 10 in sheet)
+      const topRows = rawRows.slice(0, 12).map(r =>
+        r.map(cell => (cell && cell.v !== null && cell.v !== undefined ? String(cell.v).trim() : ""))
+         .filter(v => v !== "")
+      );
+
+      // Update main title & subtitle if present in rows 1 & 2 of the spreadsheet
+      if (topRows[0] && topRows[0][0]) {
+        document.getElementById("report-main-title").textContent = topRows[0][0];
+      }
+      if (topRows[1] && topRows[1][0]) {
+        document.getElementById("report-sub-title").textContent = topRows[1][0];
+      }
+
+      // Locate the 6-card KPI header block (where row has 6 labels, followed by 6 numbers and 6 sub-captions)
+      const labelRowIdx = topRows.findIndex(r => r.length >= 6 && r.some(txt => /Demand|Shortage|Available|Pending PR/i.test(txt)));
+
+      if (labelRowIdx !== -1 && topRows[labelRowIdx + 1] && topRows[labelRowIdx + 1].length >= 6) {
+        const labels = topRows[labelRowIdx];
+        const values = topRows[labelRowIdx + 1];
+        const subs = topRows[labelRowIdx + 2] || [];
+
+        for (let i = 0; i < 6; i++) {
+          const idx = i + 1;
+          if (labels[i]) document.getElementById(`kpi-lbl-${idx}`).textContent = labels[i];
+          if (values[i] !== undefined) {
+            const numVal = Number(values[i]);
+            document.getElementById(`kpi-val-${idx}`).textContent = !isNaN(numVal) && values[i] !== ""
+              ? numVal.toLocaleString()
+              : values[i];
+          }
+          if (subs[i]) document.getElementById(`kpi-sub-${idx}`).textContent = subs[i];
+        }
+        return;
+      }
+
+      // Fallback dynamic aggregation directly from parsed table rows if top summary block is moved/hidden
+      const rmRows = parsedMaterials.filter(r => r.uom === "M" || r.mtrl.startsWith("RM"));
+      const stdRows = parsedMaterials.filter(r => r.uom === "EA" || r.mtrl.startsWith("STD"));
+
+      const rmGross = rmRows.reduce((s, r) => s + Number(r.req90 || 0), 0);
+      const rmStock = rmRows.reduce((s, r) => s + Number(r.stock || 0), 0);
+      const rmPopr = rmRows.reduce((s, r) => s + Number(r.po || 0) + Number(r.pr || 0), 0);
+      const rmNetPR = rmRows.reduce((s, r) => s + Number(r.net90 || 0), 0);
+
+      const stdGross = stdRows.reduce((s, r) => s + Number(r.req90 || 0), 0);
+      const stdStock = stdRows.reduce((s, r) => s + Number(r.stock || 0), 0);
+      const stdPopr = stdRows.reduce((s, r) => s + Number(r.po || 0) + Number(r.pr || 0), 0);
+      const stdNetPR = stdRows.reduce((s, r) => s + Number(r.net90 || 0), 0);
+
+      const zeroDemandRows = parsedMaterials.filter(r => Number(r.req90 || 0) === 0 && (Number(r.po || 0) + Number(r.pr || 0)) > 0);
+      const zeroDemandQty = zeroDemandRows.reduce((s, r) => s + Number(r.po || 0) + Number(r.pr || 0), 0);
+
+      document.getElementById("kpi-lbl-4").textContent = "RM 90D Demand";
+      document.getElementById("kpi-val-4").textContent = rmGross.toLocaleString();
+      document.getElementById("kpi-sub-4").textContent = `MRP Stock: ${rmStock.toLocaleString()} M | PO/PR: ${rmPopr.toLocaleString()} M`;
+
+      document.getElementById("kpi-lbl-5").textContent = "STD 90D Demand";
+      document.getElementById("kpi-val-5").textContent = stdGross.toLocaleString();
+      document.getElementById("kpi-sub-5").textContent = `MRP Stock: ${stdStock.toLocaleString()} EA | PO/PR: ${stdPopr.toLocaleString()} EA`;
+
+      document.getElementById("kpi-lbl-6").textContent = "Total Net Pending PR";
+      document.getElementById("kpi-val-6").textContent = (rmNetPR + stdNetPR).toLocaleString();
+      document.getElementById("kpi-sub-6").textContent = `RM: ${rmNetPR.toLocaleString()} M | STD: ${stdNetPR.toLocaleString()} EA (${zeroDemandQty.toLocaleString()} Hold)`;
+    }
+
+    function renderMRPTable(rows) {
+      const tbody = document.getElementById("mrp-tbody");
+      if (!rows || rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:16px;">No material rows found in Google Sheet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(r => {
+        const statusText = String(r.status || "COVERED");
+        const badgeClass = statusText.includes("CRITICAL")
+          ? "badge-crit"
+          : (statusText.includes("HOLD") || statusText.includes("ZERO") || statusText.includes("CANCEL")
+            ? "badge-hold"
+            : "badge-ok");
+        return `<tr>
+          <td><strong>${r.mtrl}</strong></td>
+          <td>${r.desc}</td>
+          <td>${r.uom}</td>
+          <td class="num">${Number(r.stock || 0).toLocaleString()}</td>
+          <td class="num">${Number(r.po || 0).toLocaleString()}</td>
+          <td class="num">${Number(r.pr || 0).toLocaleString()}</td>
+          <td class="num">${Number(r.req90 || 0).toLocaleString()}</td>
+          <td class="num">${Number(r.net30 || 0).toLocaleString()}</td>
+          <td class="num"><strong>${Number(r.net90 || 0).toLocaleString()}</strong></td>
+          <td><span class="badge ${badgeClass}">${statusText}</span></td>
+        </tr>`;
+      }).join("");
+    }
+
+    async function syncFromGoogleSheet() {
+      const statusEl = document.getElementById("mrp-sync-status");
+      statusEl.textContent = "Syncing latest numbers from Google Sheet...";
+      try {
+        // Cache-busting timestamp ensures fresh numbers on every refresh
+        const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(SHEET_TAB)}&t=${Date.now()}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        const json = JSON.parse(text.substring(47, text.length - 2));
+        const rawRows = json.table.rows.map(r => r.c || []);
+
+        // Dynamically detect table header row so column shifts in Excel/Sheet never break mapping
+        let colMap = { mtrl: 0, desc: 1, uom: 2, stock: 5, po: 6, pr: 7, req90: 11, net30: 22, net90: 26, status: 27 };
+        const headerRow = rawRows.find(r => r.some(c => c && String(c.v).trim().toLowerCase() === "material"));
+        if (headerRow) {
+          headerRow.forEach((cell, idx) => {
+            if (!cell || !cell.v) return;
+            const h = String(cell.v).trim().toLowerCase();
+            if (h === "material") colMap.mtrl = idx;
+            else if (h.includes("description")) colMap.desc = idx;
+            else if (h === "uom") colMap.uom = idx;
+            else if (h.includes("mrp stock")) colMap.stock = idx;
+            else if (h.includes("open po")) colMap.po = idx;
+            else if (h.includes("open pr")) colMap.pr = idx;
+            else if (h.includes("90d gross")) colMap.req90 = idx;
+            else if (h.includes("0–30") || h.includes("0-30")) colMap.net30 = idx;
+            else if (h.includes("90d net pr")) colMap.net90 = idx;
+            else if (h.includes("action flag") || h.includes("status")) colMap.status = idx;
+          });
+        }
+
+        const parsed = rawRows
+          .map(r => r.map(cell => (cell ? cell.v : "")))
+          .filter(c => c[colMap.mtrl] && String(c[colMap.mtrl]).trim().match(/^(RM|STD)\d+/i))
+          .map(c => ({
+            mtrl: String(c[colMap.mtrl]).trim(),
+            desc: String(c[colMap.desc] || "").trim(),
+            uom: String(c[colMap.uom] || "").trim(),
+            stock: Number(c[colMap.stock]) || 0,
+            po: Number(c[colMap.po]) || 0,
+            pr: Number(c[colMap.pr]) || 0,
+            req90: Number(c[colMap.req90]) || 0,
+            net30: Number(c[colMap.net30]) || 0,
+            net90: Number(c[colMap.net90]) || 0,
+            status: String(c[colMap.status] || "COVERED").trim()
+          }));
+
+        if (parsed.length > 0) {
+          updateDynamicHeaders(rawRows, parsed);
+          renderMRPTable(parsed);
+          localStorage.setItem(CACHE_KEY, JSON.stringify({ rawRows, parsed, timestamp: new Date().toLocaleTimeString() }));
+          statusEl.textContent = `Live Sync Active: Connected to Google Sheet (${new Date().toLocaleTimeString()})`;
+        } else {
+          throw new Error("No RM/STD rows parsed");
+        }
+      } catch (err) {
+        const cached = localStorage.getItem(CACHE_KEY);
+        if (cached) {
+          const data = JSON.parse(cached);
+          updateDynamicHeaders(data.rawRows, data.parsed);
+          renderMRPTable(data.parsed);
+          statusEl.textContent = `Offline / Cached Sync (Last updated: ${data.timestamp})`;
+        } else {
+          statusEl.textContent = "Sync Failed: Ensure Google Sheet is shared as 'Anyone with the link: Viewer'";
+        }
+      }
+    }
+
+    // Automatically sync live data as soon as the page loads
+    window.addEventListener("DOMContentLoaded", syncFromGoogleSheet);
+  </script>
+</body>
+</html>
