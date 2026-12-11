@@ -250,7 +250,6 @@
       .mrp-table thead {
         display: table-header-group;
       }
-      /* Proportional column widths to fit A4 Portrait cleanly */
       .mrp-table th:nth-child(1), .mrp-table td:nth-child(1) { width: 8%; }
       .mrp-table th:nth-child(2), .mrp-table td:nth-child(2) { width: 15%; }
       .mrp-table th:nth-child(3), .mrp-table td:nth-child(3) { width: 5%; }
@@ -294,35 +293,35 @@
       </div>
     </div>
 
-    <!-- Dynamic KPI Cards (Populated directly from Google Sheet Header Rows & Live Table Totals) -->
+    <!-- Dynamic KPI Cards -->
     <div class="mrp-kpi-grid" id="mrp-kpi-grid">
       <div class="mrp-kpi-card">
-        <div class="mrp-kpi-label" id="kpi-lbl-1">FG 90D Demand</div>
+        <div class="mrp-kpi-label" id="kpi-lbl-1">90D Gross Req (All)</div>
         <div class="mrp-kpi-val" id="kpi-val-1">—</div>
         <div class="mrp-kpi-sub" id="kpi-sub-1">Syncing from sheet...</div>
       </div>
       <div class="mrp-kpi-card">
-        <div class="mrp-kpi-label" id="kpi-lbl-2">FG & WIP Available</div>
+        <div class="mrp-kpi-label" id="kpi-lbl-2">Total MRP Stock</div>
         <div class="mrp-kpi-val" id="kpi-val-2">—</div>
         <div class="mrp-kpi-sub" id="kpi-sub-2">Syncing from sheet...</div>
       </div>
       <div class="mrp-kpi-card alert">
-        <div class="mrp-kpi-label" id="kpi-lbl-3">Net FG Shortage</div>
+        <div class="mrp-kpi-label" id="kpi-lbl-3">Day 0–30 Net Req</div>
         <div class="mrp-kpi-val" id="kpi-val-3">—</div>
         <div class="mrp-kpi-sub" id="kpi-sub-3">Syncing from sheet...</div>
       </div>
       <div class="mrp-kpi-card">
-        <div class="mrp-kpi-label" id="kpi-lbl-4">RM 90D Demand</div>
+        <div class="mrp-kpi-label" id="kpi-lbl-4">RM 90D Gross Req</div>
         <div class="mrp-kpi-val" id="kpi-val-4">—</div>
         <div class="mrp-kpi-sub" id="kpi-sub-4">Syncing from sheet...</div>
       </div>
       <div class="mrp-kpi-card">
-        <div class="mrp-kpi-label" id="kpi-lbl-5">STD 90D Demand</div>
+        <div class="mrp-kpi-label" id="kpi-lbl-5">STD 90D Gross Req</div>
         <div class="mrp-kpi-val" id="kpi-val-5">—</div>
         <div class="mrp-kpi-sub" id="kpi-sub-5">Syncing from sheet...</div>
       </div>
       <div class="mrp-kpi-card warn">
-        <div class="mrp-kpi-label" id="kpi-lbl-6">Total Net Pending PR</div>
+        <div class="mrp-kpi-label" id="kpi-lbl-6">Total Net PR Req (90D)</div>
         <div class="mrp-kpi-val" id="kpi-val-6">—</div>
         <div class="mrp-kpi-sub" id="kpi-sub-6">Syncing from sheet...</div>
       </div>
@@ -364,42 +363,39 @@
   <script>
     const SHEET_ID = "1CwAdgkpWn5C5PoE7KgjLXEq5DxKKcxh7RMFWvK8qw14";
     const SHEET_TAB = "Material_Requirement_Coverage";
-    const CACHE_KEY = "mrp_dynamic_snapshot_v1";
-
-    function formatCell(val) {
-      if (val === null || val === undefined || val === "") return "";
-      if (typeof val === "number") return val.toLocaleString();
-      return String(val).trim();
-    }
+    const CACHE_KEY = "mrp_dynamic_snapshot_v2";
 
     function updateDynamicHeaders(rawRows, parsedMaterials) {
-      // Extract non-empty cells per row from the top summary block (rows 0 to 10 in sheet)
-      const topRows = rawRows.slice(0, 12).map(r =>
+      // Only update the main report title if a genuine single-cell report heading row exists
+      const titleCandidate = rawRows.slice(0, 6)
+        .map(r => r.map(c => (c && c.v != null ? String(c.v).trim() : "")).filter(Boolean))
+        .find(r => r.length === 1 && /Rolling 90-Day|MRP|Requirement Summary/i.test(r[0]));
+
+      if (titleCandidate) {
+        document.getElementById("report-main-title").textContent = titleCandidate[0];
+      }
+
+      // Strictly detect the 6-card KPI summary row (prevents material rows like RM004/RM005 from overwriting headers)
+      const topRows = rawRows.slice(0, 10).map(r =>
         r.map(cell => (cell && cell.v !== null && cell.v !== undefined ? String(cell.v).trim() : ""))
          .filter(v => v !== "")
       );
 
-      // Update main title & subtitle if present in rows 1 & 2 of the spreadsheet
-      if (topRows[0] && topRows[0][0]) {
-        document.getElementById("report-main-title").textContent = topRows[0][0];
-      }
-      if (topRows[1] && topRows[1][0]) {
-        document.getElementById("report-sub-title").textContent = topRows[1][0];
-      }
+      const kpiLabelIdx = topRows.findIndex(r =>
+        r.length >= 6 &&
+        r.some(txt => /^(FG 90D Demand|FG & WIP Available|Net FG Shortage|RM 90D Demand|STD 90D Demand|Total Net Pending PR)$/i.test(txt))
+      );
 
-      // Locate the 6-card KPI header block (where row has 6 labels, followed by 6 numbers and 6 sub-captions)
-      const labelRowIdx = topRows.findIndex(r => r.length >= 6 && r.some(txt => /Demand|Shortage|Available|Pending PR/i.test(txt)));
-
-      if (labelRowIdx !== -1 && topRows[labelRowIdx + 1] && topRows[labelRowIdx + 1].length >= 6) {
-        const labels = topRows[labelRowIdx];
-        const values = topRows[labelRowIdx + 1];
-        const subs = topRows[labelRowIdx + 2] || [];
+      if (kpiLabelIdx !== -1 && topRows[kpiLabelIdx + 1] && topRows[kpiLabelIdx + 1].length >= 6) {
+        const labels = topRows[kpiLabelIdx];
+        const values = topRows[kpiLabelIdx + 1];
+        const subs = topRows[kpiLabelIdx + 2] || [];
 
         for (let i = 0; i < 6; i++) {
           const idx = i + 1;
           if (labels[i]) document.getElementById(`kpi-lbl-${idx}`).textContent = labels[i];
           if (values[i] !== undefined) {
-            const numVal = Number(values[i]);
+            const numVal = Number(String(values[i]).replace(/,/g, ""));
             document.getElementById(`kpi-val-${idx}`).textContent = !isNaN(numVal) && values[i] !== ""
               ? numVal.toLocaleString()
               : values[i];
@@ -409,9 +405,9 @@
         return;
       }
 
-      // Fallback dynamic aggregation directly from parsed table rows if top summary block is moved/hidden
-      const rmRows = parsedMaterials.filter(r => r.uom === "M" || r.mtrl.startsWith("RM"));
-      const stdRows = parsedMaterials.filter(r => r.uom === "EA" || r.mtrl.startsWith("STD"));
+      // Compute clean dynamic KPI totals directly from the live material rows
+      const rmRows = parsedMaterials.filter(r => r.uom.toUpperCase() === "M" || /^RM/i.test(r.mtrl));
+      const stdRows = parsedMaterials.filter(r => r.uom.toUpperCase() === "EA" || /^STD/i.test(r.mtrl));
 
       const rmGross = rmRows.reduce((s, r) => s + Number(r.req90 || 0), 0);
       const rmStock = rmRows.reduce((s, r) => s + Number(r.stock || 0), 0);
@@ -423,18 +419,34 @@
       const stdPopr = stdRows.reduce((s, r) => s + Number(r.po || 0) + Number(r.pr || 0), 0);
       const stdNetPR = stdRows.reduce((s, r) => s + Number(r.net90 || 0), 0);
 
-      const zeroDemandRows = parsedMaterials.filter(r => Number(r.req90 || 0) === 0 && (Number(r.po || 0) + Number(r.pr || 0)) > 0);
-      const zeroDemandQty = zeroDemandRows.reduce((s, r) => s + Number(r.po || 0) + Number(r.pr || 0), 0);
+      const total30Net = parsedMaterials.reduce((s, r) => s + Number(r.net30 || 0), 0);
+      const total90Gross = parsedMaterials.reduce((s, r) => s + Number(r.req90 || 0), 0);
+      const totalStock = parsedMaterials.reduce((s, r) => s + Number(r.stock || 0), 0);
+      const zeroDemandQty = parsedMaterials
+        .filter(r => Number(r.req90 || 0) === 0)
+        .reduce((s, r) => s + Number(r.po || 0) + Number(r.pr || 0), 0);
 
-      document.getElementById("kpi-lbl-4").textContent = "RM 90D Demand";
-      document.getElementById("kpi-val-4").textContent = rmGross.toLocaleString();
-      document.getElementById("kpi-sub-4").textContent = `MRP Stock: ${rmStock.toLocaleString()} M | PO/PR: ${rmPopr.toLocaleString()} M`;
+      document.getElementById("kpi-lbl-1").textContent = "90D Gross Req (All)";
+      document.getElementById("kpi-val-1").textContent = total90Gross.toLocaleString();
+      document.getElementById("kpi-sub-1").textContent = `${parsedMaterials.length} Active SKUs Synced`;
 
-      document.getElementById("kpi-lbl-5").textContent = "STD 90D Demand";
-      document.getElementById("kpi-val-5").textContent = stdGross.toLocaleString();
-      document.getElementById("kpi-sub-5").textContent = `MRP Stock: ${stdStock.toLocaleString()} EA | PO/PR: ${stdPopr.toLocaleString()} EA`;
+      document.getElementById("kpi-lbl-2").textContent = "Total MRP Stock";
+      document.getElementById("kpi-val-2").textContent = totalStock.toLocaleString();
+      document.getElementById("kpi-sub-2").textContent = `RM: ${rmStock.toLocaleString()} M | STD: ${stdStock.toLocaleString()} EA`;
 
-      document.getElementById("kpi-lbl-6").textContent = "Total Net Pending PR";
+      document.getElementById("kpi-lbl-3").textContent = "Day 0–30 Net Req";
+      document.getElementById("kpi-val-3").textContent = total30Net.toLocaleString();
+      document.getElementById("kpi-sub-3").textContent = "Immediate 30-Day Shortage";
+
+      document.getElementById("kpi-lbl-4").textContent = "RM 90D Gross Req";
+      document.getElementById("kpi-val-4").textContent = rmGross.toLocaleString() + " M";
+      document.getElementById("kpi-sub-4").textContent = `Stock: ${rmStock.toLocaleString()} M | PO/PR: ${rmPopr.toLocaleString()} M`;
+
+      document.getElementById("kpi-lbl-5").textContent = "STD 90D Gross Req";
+      document.getElementById("kpi-val-5").textContent = stdGross.toLocaleString() + " EA";
+      document.getElementById("kpi-sub-5").textContent = `Stock: ${stdStock.toLocaleString()} EA | PO/PR: ${stdPopr.toLocaleString()} EA`;
+
+      document.getElementById("kpi-lbl-6").textContent = "Total Net PR Req (90D)";
       document.getElementById("kpi-val-6").textContent = (rmNetPR + stdNetPR).toLocaleString();
       document.getElementById("kpi-sub-6").textContent = `RM: ${rmNetPR.toLocaleString()} M | STD: ${stdNetPR.toLocaleString()} EA (${zeroDemandQty.toLocaleString()} Hold)`;
     }
@@ -471,7 +483,6 @@
       const statusEl = document.getElementById("mrp-sync-status");
       statusEl.textContent = "Syncing latest numbers from Google Sheet...";
       try {
-        // Cache-busting timestamp ensures fresh numbers on every refresh
         const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(SHEET_TAB)}&t=${Date.now()}`;
         const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -479,7 +490,7 @@
         const json = JSON.parse(text.substring(47, text.length - 2));
         const rawRows = json.table.rows.map(r => r.c || []);
 
-        // Dynamically detect table header row so column shifts in Excel/Sheet never break mapping
+        // Dynamically detect table header row so column shifts never break mapping
         let colMap = { mtrl: 0, desc: 1, uom: 2, stock: 5, po: 6, pr: 7, req90: 11, net30: 22, net90: 26, status: 27 };
         const headerRow = rawRows.find(r => r.some(c => c && String(c.v).trim().toLowerCase() === "material"));
         if (headerRow) {
@@ -536,7 +547,6 @@
       }
     }
 
-    // Automatically sync live data as soon as the page loads
     window.addEventListener("DOMContentLoaded", syncFromGoogleSheet);
   </script>
 </body>
