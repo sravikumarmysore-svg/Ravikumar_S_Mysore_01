@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Executive MRP &amp; Procurement Review Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    main {
+      flex: 1 0 auto;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+    }
+    .kpi-card {
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px -5px rgba(15, 23, 42, 0.08);
+    }
+    .table-container {
+      overflow-x: auto;
+      max-height: 540px;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background-color: #0f172a;
+      color: #f8fafc;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+    .pill-red { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .pill-amber { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .pill-green { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .pill-slate { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .pill-blue { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    @media print {
+      body { background: #fff; }
+      .no-print { display: none !important; }
+      .card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; }
+      footer { border-top: 1px solid #cbd5e1; color: #334155 !important; background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- Top Executive Header -->
+  <header class="bg-slate-950 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-[1640px] mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <!-- Back to Main Portfolio Button -->
+        <a href="https://sravikumarmysore-svg.github.io/Ravikumar_S_Mysore_01/"
+           class="no-print inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-blue-500 text-slate-200 hover:text-white text-xs font-semibold transition shadow-sm shrink-0"
+           title="Return to Main Portfolio">
+          <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+          </svg>
+          <span>Back to Main Portfolio</span>
+        </a>
+
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-extrabold text-lg shadow-lg shrink-0" id="brandMonogram">
+          &bull;
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight" id="dashboardTitle">Executive MRP &amp; Procurement Review Dashboard</h1>
+            <span id="connectionBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30">
+              <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+              Connecting...
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5" id="headerSubtitle">
+            Synchronizing live policy parameters, SKU master list, BOM explosion, and open PR/PO schedules...
+          </p>
+        </div>
+      </div>
+
+      <!-- Dynamic Controls & Live Sync Bar -->
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <select id="categoryFilter" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-500">
+          <option value="ALL">All Categories</option>
+        </select>
+        <select id="statusFilter" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-500">
+          <option value="ALL">All Statuses</option>
+        </select>
+        <select id="poFilter" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-500">
+          <option value="ALL">PO / PR Coverage: All</option>
+          <option value="WITH_PO">With Open PO / PR</option>
+          <option value="NO_PO">Zero Open PO / Unraised</option>
+        </select>
+        <select id="autoRefreshSelect" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-500" title="Auto-refresh interval from Google Sheets">
+          <option value="15000">Auto-Sync: 15s</option>
+          <option value="30000" selected>Auto-Sync: 30s</option>
+          <option value="60000">Auto-Sync: 1m</option>
+          <option value="0">Auto-Sync: Off</option>
+        </select>
+        <button onclick="syncFromGoogleSheet(true)" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition shadow-sm flex items-center gap-1.5" title="Fetch latest rows from Google Sheets now">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          Sync Now
+        </button>
+        <button onclick="toggleConfigModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-semibold px-3 py-2 rounded-lg transition">
+          Data Source
+        </button>
+        <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition shadow-sm">
+          Print / PDF
+        </button>
+      </div>
+    </div>
+    <!-- Subtle Sync Status Strip -->
+    <div id="syncStatusStrip" class="bg-slate-900/95 border-t border-slate-800/80 px-4 sm:px-6 py-1.5 text-[11px] text-slate-300 flex flex-wrap items-center justify-between gap-2">
+      <span id="syncDetailMessage">Establishing live connection to Google Sheet...</span>
+      <span id="lastSyncTimestamp" class="text-slate-400 font-mono">Last Sync: Pending...</span>
+    </div>
+  </header>
+
+  <!-- Data Source / Google Sheet Configuration Modal -->
+  <div id="configModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 border border-slate-200 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Live Spreadsheet Data Source Configuration</h3>
+        <button onclick="toggleConfigModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Google Sheet URL or Spreadsheet ID</label>
+          <input id="sheetIdInput" type="text" value="https://docs.google.com/spreadsheets/d/1u6m-2TPRKHdvtmz6oA69GDTOckcKIyLqgpF1PuG3wdU/" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono text-xs focus:outline-none focus:border-blue-500" />
+          <p class="text-[11px] text-slate-500 mt-1">
+            Ensure Google Sheet sharing is set to <strong>"Anyone with the link" (Viewer)</strong> for automatic browser sync.
+          </p>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Procurement Tab Name</label>
+            <input id="tabProc" type="text" value="Procurement_List" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Demand Tab Name</label>
+            <input id="tabDemand" type="text" value="Demand_Parts" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">BOM Tab Name</label>
+            <input id="tabBom" type="text" value="BOM_Report" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Open PO Tab Name</label>
+            <input id="tabPo" type="text" value="Open_PO_Report" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono text-xs" />
+          </div>
+        </div>
+        <div class="pt-2 border-t border-slate-100">
+          <label class="block font-semibold text-slate-700 mb-1">Or Upload Updated Excel (.xlsx) / CSV Files Directly</label>
+          <input id="fileUploadInput" type="file" accept=".xlsx,.xls,.csv" multiple class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+        <button onclick="toggleConfigModal()" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Close</button>
+        <button onclick="applySheetConfig()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white">Save &amp; Sync Live Data</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="max-w-[1640px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Dynamic Executive Alert Banner -->
+    <div id="executiveBanner" class="bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950 text-white rounded-2xl p-4 sm:p-5 border border-slate-700/80 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="text-sm text-slate-300">Streaming live MRP &amp; procurement metrics from Google Sheets...</div>
+    </div>
+
+    <!-- Row 1: 6 Dynamic Executive KPI Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4" id="kpiGrid">
+    </section>
+
+    <!-- Row 2: Visual Analytics (2 Dynamic Charts + Dynamic PR/PO Pipeline Panel) -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+      <!-- Chart 1: Min SS & Max SS vs Available + PO Stock -->
+      <div class="card p-5 xl:col-span-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Min &amp; Max Shipset Coverage vs. Policy Targets</h3>
+              <p class="text-xs text-slate-500" id="chart1Subtitle">On-Hand (Store + GRN) + Open PO Commitment vs. Min &amp; Max Safety Stock</p>
+            </div>
+            <span class="pill pill-blue" id="chart1Badge">--</span>
+          </div>
+          <div class="mt-4 h-[320px] relative">
+            <canvas id="minMaxChart"></canvas>
+          </div>
+        </div>
+        <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap justify-between text-xs text-slate-500 gap-2" id="chart1Footer">
+        </div>
+      </div>
+
+      <!-- Chart 2: Forecast Demand vs Post-PO Stock & Unmet Balance -->
+      <div class="card p-5 xl:col-span-4 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Annual Forecast Coverage &amp; Unmet Balance</h3>
+              <p class="text-xs text-slate-500">Covered Stock (Post-PO) vs. Remaining Forecast Shortage</p>
+            </div>
+            <span class="pill pill-amber" id="chart2Badge">--</span>
+          </div>
+          <div class="mt-4 h-[320px] relative">
+            <canvas id="forecastChart"></canvas>
+          </div>
+        </div>
+        <div class="mt-3 pt-3 border-t border-slate-100 flex justify-between text-xs text-slate-500" id="chart2Footer">
+        </div>
+      </div>
+
+      <!-- Panel 3: Dynamic PR-to-PO Conversion & Supplier Pipeline Breakdown -->
+      <div class="card p-5 xl:col-span-3 flex flex-col justify-between bg-gradient-to-b from-white to-slate-50/70" id="prPoFunnelCard">
+      </div>
+    </section>
+
+    <!-- Row 3: Dynamic Master Procurement List Summary Table -->
+    <section class="card overflow-hidden">
+      <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Procurement List Master Matrix — Shipsets, Forecast, PO &amp; PR Summary</h3>
+          <p class="text-xs text-slate-500 mt-0.5" id="tableSubtitle">
+            Dynamically computed reconciliation across On-Hand Stock, Min/Max Safety Stock, Annual Forecast, Open PO Coverage, and PR Conversion Balance
+          </p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 font-medium" id="rowCountBadge">--</span>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="text-[11px] uppercase tracking-wider font-semibold" id="masterTableHead">
+            </tr>
+          </thead>
+          <tbody id="masterTableBody" class="divide-y divide-slate-200 bg-white">
+          </tbody>
+          <tfoot id="masterTableFoot" class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300 text-xs">
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- Row 4: Dynamic Supporting Panels (FG Demand Schedule + PR/PO Line Detail) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Finished Goods Forecast & Kit Plan -->
+      <div class="card p-5 lg:col-span-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Finished Goods (FG) Demand &amp; Shipset Baseline</h3>
+            <p class="text-xs text-slate-500" id="fgSubtitle">Drives BOM explosion for 1-Kit &amp; Annual Forecast</p>
+          </div>
+          <span class="pill pill-blue" id="fgProgramBadge">--</span>
+        </div>
+        <div class="overflow-x-auto max-h-[280px]">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <th class="py-2 px-2.5 font-semibold">Program</th>
+                <th class="py-2 px-2.5 font-semibold">FG Code</th>
+                <th class="py-2 px-2.5 font-semibold">Phase</th>
+                <th class="py-2 px-2.5 text-right font-semibold">Planned Kit</th>
+                <th class="py-2 px-2.5 text-right font-semibold">Annual Forecast</th>
+                <th class="py-2 px-2.5 text-right font-semibold">Forecast / Kit</th>
+              </tr>
+            </thead>
+            <tbody id="fgTableBody" class="divide-y divide-slate-100"></tbody>
+            <tfoot id="fgTableFoot" class="bg-slate-50 font-bold border-t border-slate-300"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Open PO & PR Line-by-Line Register -->
+      <div class="card p-5 lg:col-span-7">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Open Purchase Orders &amp; PR Conversion Register</h3>
+            <p class="text-xs text-slate-500" id="poSubtitle">Live Open PO lines &amp; Requisition mapping</p>
+          </div>
+          <span class="pill pill-green" id="poConversionPill">--</span>
+        </div>
+        <div class="overflow-x-auto max-h-[280px]">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <th class="py-2 px-2 font-semibold">PR # / Item</th>
+                <th class="py-2 px-2 font-semibold">PO # / Item</th>
+                <th class="py-2 px-2 font-semibold">Supplier</th>
+                <th class="py-2 px-2 font-semibold">Material</th>
+                <th class="py-2 px-2 text-right font-semibold">Order Qty</th>
+                <th class="py-2 px-2 text-right font-semibold">SKU Qty</th>
+                <th class="py-2 px-2 text-right font-semibold">Open Bal</th>
+                <th class="py-2 px-2 text-right font-semibold">PO Value</th>
+              </tr>
+            </thead>
+            <tbody id="poTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Row 5: Dynamically Generated Management Action Recommendations -->
+    <section class="card p-5 bg-slate-900 text-white border-slate-800" id="actionPlanSection">
+    </section>
+
+  </main>
+
+  <!-- Executive Attribution Footer -->
+  <footer class="bg-slate-950 text-slate-300 border-t border-slate-800 mt-8 py-4 px-4 sm:px-6 text-center text-xs">
+    <div class="max-w-[1640px] mx-auto flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+      <span class="font-semibold text-white">Developed by Ravi Kumar S</span>
+      <span class="text-slate-500">&bull;</span>
+      <span>Business Data Analyst – Production &amp; SAP PP/MM Specialist</span>
+      <span class="text-slate-500">&bull;</span>
+      <a href="https://www.linkedin.com/in/ravi-kumar-s-97834185/" target="_blank" rel="noopener noreferrer" class="text-blue-400 hover:text-blue-300 underline underline-offset-2 font-medium transition">
+        LinkedIn
+      </a>
+      <span class="text-slate-500">&bull;</span>
+      <a href="https://sravikumarmysore-svg.github.io/Ravikumar_S_Mysore_01/" target="_blank" rel="noopener noreferrer" class="text-blue-400 hover:text-blue-300 underline underline-offset-2 font-medium transition">
+        Portfolio
+      </a>
+    </div>
+  </footer>
+
+  <script>
+    let STATE = {
+      sheetId: '1u6m-2TPRKHdvtmz6oA69GDTOckcKIyLqgpF1PuG3wdU',
+      tabs: {
+        proc: 'Procurement_List',
+        demand: 'Demand_Parts',
+        bom: 'BOM_Report',
+        po: 'Open_PO_Report'
+      },
+      companyTitle: '',
+      minSSKits: 0,
+      maxSSKits: 0,
+      procurement: [],
+      fgDemand: [],
+      poLines: [],
+      metrics: {},
+      sourceMode: 'Connecting...',
+      sourceDetail: 'Establishing live connection to Google Sheet...',
+      lastUpdated: null
+    };
+
+    let minMaxChartInstance = null;
+    let forecastChartInstance = null;
+    let refreshTimer = null;
+
+    const fmt = (n, dec = 0) => Number(n || 0).toLocaleString('en-US', {
+      minimumFractionDigits: dec,
+      maximumFractionDigits: dec
+    });
+
+    const num = (val) => {
+      if (val === null || val === undefined || val === '') return 0;
+      if (typeof val === 'number') return isNaN(val) ? 0 : val;
+      const cleaned = String(val).replace(/[^0-9.-]/g, '');
+      const parsed = parseFloat(cleaned);
+      return isNaN(parsed) ? 0 : parsed;
+    };
+
+    const str = (val) => (val === null || val === undefined) ? '' : String(val).trim();
+
+    function extractSheetId(input) {
+      const match = String(input).match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      return match ? match[1] : String(input).trim();
+    }
+
+    // Dynamic Header Scanner: skips title banners & policy rows automatically to locate actual table headers
+    function gridToObjects(grid, requiredTokens) {
+      if (!Array.isArray(grid) || grid.length === 0) return { rows: [], headerIndex: -1, metaRows: [] };
+      let headerIdx = -1;
+      for (let i = 0; i < Math.min(grid.length, 20); i++) {
+        const rowLower = grid[i].map(c => str(c).toLowerCase());
+        const matched = requiredTokens.every(tok => rowLower.some(cell => cell.includes(tok.toLowerCase())));
+        if (matched) {
+          headerIdx = i;
+          break;
+        }
+      }
+      if (headerIdx === -1) return { rows: [], headerIndex: -1, metaRows: grid };
+
+      const headers = grid[headerIdx].map(h => str(h));
+      const metaRows = grid.slice(0, headerIdx);
+      const rows = [];
+      for (let r = headerIdx + 1; r < grid.length; r++) {
+        const rowArr = grid[r];
+        if (!rowArr || rowArr.every(c => str(c) === '')) continue;
+        const obj = {};
+        headers.forEach((h, idx) => {
+          if (h) obj[h] = rowArr[idx] !== undefined ? rowArr[idx] : '';
+        });
+        rows.push(obj);
+      }
+      return { rows, headerIndex: headerIdx, metaRows };
+    }
+
+    // Primary CORS-free JSONP stream from Google Sheets Visualization API
+    function fetchGoogleSheetTabJSONP(sheetId, tabName) {
+      return new Promise((resolve, reject) => {
+        const cbName = '__gvizCb_' + Math.random().toString(36).substring(2, 10);
+        const script = document.createElement('script');
+        const timeout = setTimeout(() => {
+          cleanup();
+          reject(new Error(`Timeout loading tab "${tabName}"`));
+        }, 12000);
+
+        function cleanup() {
+          clearTimeout(timeout);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = function(response) {
+          cleanup();
+          try {
+            if (!response || response.status === 'error') {
+              const reason = response?.errors?.[0]?.detailed_message || response?.errors?.[0]?.message || 'Access denied or invalid tab';
+              reject(new Error(reason));
+              return;
+            }
+            const table = response.table;
+            const grid = [];
+            const colLabels = (table.cols || []).map(c => str(c.label));
+            if (colLabels.some(l => l !== '')) {
+              grid.push(colLabels);
+            }
+            (table.rows || []).forEach(r => {
+              const rowCells = (r.c || []).map(cell => {
+                if (!cell) return '';
+                if (cell.v !== null && cell.v !== undefined) return cell.v;
+                return cell.f || '';
+              });
+              grid.push(rowCells);
+            });
+            resolve(grid);
+          } catch (e) {
+            reject(e);
+          }
+        };
+
+        const tqx = `out:json;responseHandler:${cbName}`;
+        script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=${encodeURIComponent(tqx)}&sheet=${encodeURIComponent(tabName)}&_=${Date.now()}`;
+        script.onerror = () => {
+          cleanup();
+          reject(new Error(`Network/Permission error loading "${tabName}"`));
+        };
+        document.head.appendChild(script);
+      });
+    }
+
+    // Secondary CSV fetch fallback if JSONP is blocked by browser extensions
+    async function fetchGoogleSheetTabCSVFallback(sheetId, tabName) {
+      const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}&_t=${Date.now()}`;
+      const resp = await fetch(url, { cache: 'no-store' });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status} for "${tabName}"`);
+      const text = await resp.text();
+      if (!text || text.trim().startsWith('<!DOCTYPE html')) {
+        throw new Error('Sheet is private or requires sign-in');
+      }
+      return Papa.parse(text, { header: false }).data || [];
+    }
+
+    async function fetchTabGridSmart(sheetId, tabName) {
+      try {
+        return await fetchGoogleSheetTabJSONP(sheetId, tabName);
+      } catch (jsonpErr) {
+        return await fetchGoogleSheetTabCSVFallback(sheetId, tabName);
+      }
+    }
+
+    function parseGridsAndRebuild(grids, sourceLabel, detailMsg) {
+      const procParsed = gridToObjects(grids.proc, ['Material Code', 'Qty per Kit']);
+      let minKits = 3;
+      let maxKits = 6;
+      let detectedCompany = '';
+
+      // Dynamically extract Company Name & Policy Parameters (Min SS Kits, Max SS Kits) from top banner rows
+      procParsed.metaRows.forEach(row => {
+        row.forEach((cell, idx) => {
+          const txt = str(cell);
+          if (txt.includes('|') && !detectedCompany) {
+            detectedCompany = txt.split('|')[0].trim();
+          }
+          if (txt.toLowerCase().includes('min ss')) {
+            const nextVal = num(row[idx + 1]);
+            if (nextVal > 0) minKits = nextVal;
+          }
+          if (txt.toLowerCase().includes('max ss')) {
+            const nextVal = num(row[idx + 1]);
+            if (nextVal > 0) maxKits = nextVal;
+          }
+        });
+      });
+
+      if (detectedCompany) {
+        STATE.companyTitle = detectedCompany;
+        document.getElementById('dashboardTitle').textContent = `${detectedCompany} — Executive MRP & Procurement Dashboard`;
+        document.getElementById('brandMonogram').textContent = detectedCompany.replace(/^M\/s\s+/i, '').charAt(0).toUpperCase() || 'M';
+      }
+
+      STATE.minSSKits = minKits;
+      STATE.maxSSKits = maxKits;
+
+      const validProducts = procParsed.rows.filter(r => {
+        const code = str(r['Material Code']);
+        const desc = str(r['Material Description']);
+        return code !== '' && desc !== '' && code.toLowerCase() !== 'total';
+      });
+
+      // Demand_Parts
+      const demandParsed = gridToObjects(grids.demand, ['SAP Code', 'Annual Forecast']);
+      const fgMap = {};
+      STATE.fgDemand = demandParsed.rows
+        .filter(r => {
+          const prog = str(r['Program']).toLowerCase();
+          const code = str(r['SAP Code']);
+          return code !== '' && prog !== 'total';
+        })
+        .map(r => {
+          const fgCode = str(r['SAP Code']);
+          const plannedKit = num(r['Planned Kit Qty']);
+          const annualForecast = num(r['Annual Forecast']);
+          fgMap[fgCode] = {
+            program: str(r['Program']),
+            fgCode,
+            partNo: str(r['Customer Part No']),
+            plannedKit,
+            annualForecast,
+            phase: str(r['FAI / PROD'])
+          };
+          return fgMap[fgCode];
+        });
+
+      // BOM_Report
+      const bomParsed = gridToObjects(grids.bom, ['FG#', 'SAP #']);
+      const bomAgg = {};
+      bomParsed.rows.forEach(r => {
+        const fg = str(r['FG#']);
+        const sap = str(r['SAP #']);
+        const mtrlType = str(r['Mtrl Type']).toUpperCase();
+        const qtyPerFg = num(r['Qty']);
+        if (!sap || !fg || fg.toLowerCase() === 'total' || mtrlType.startsWith('FG') || mtrlType === 'SFG') return;
+
+        if (!bomAgg[sap]) {
+          bomAgg[sap] = { plannedReq: 0, forecastReq: 0, fgs: new Set() };
+        }
+        bomAgg[sap].fgs.add(fg);
+        const fgInfo = fgMap[fg];
+        if (fgInfo) {
+          bomAgg[sap].plannedReq += qtyPerFg * fgInfo.plannedKit;
+          bomAgg[sap].forecastReq += qtyPerFg * fgInfo.annualForecast;
+        }
+      });
+
+      // Open_PO_Report
+      const poParsed = gridToObjects(grids.po, ['Purchasing Document', 'Material']);
+      const poAgg = {};
+      const uniquePRs = new Set();
+      const uniquePRLines = new Set();
+      const uniquePOs = new Set();
+      const supplierSummary = {};
+
+      STATE.poLines = poParsed.rows
+        .filter(r => {
+          const mat = str(r['Material']);
+          const docDate = str(r['Document Date']).toLowerCase();
+          return mat !== '' && docDate !== 'total';
+        })
+        .map(r => {
+          const poDoc = str(r['Purchasing Document']);
+          const poItem = str(r['Item']);
+          const supplier = str(r['Supplier']);
+          const material = str(r['Material']);
+          const orderUnit = str(r['Order Unit']);
+          const orderQty = num(r['Order Quantity']);
+          const sku = str(r['Stockkeeping unit']);
+          const qtySKU = num(r['Quantity in SKU']);
+          const stillToDeliver = num(r['Still to be delivered (qty)']);
+          const prDoc = str(r['Purchase Requisition']);
+          const prItem = str(r['Item of requisition']);
+          const netPrice = num(r['Net Price']);
+          const currency = str(r['Currency']) || 'USD';
+          const lineValue = orderQty * netPrice;
+
+          if (prDoc) uniquePRs.add(prDoc);
+          if (prDoc && prItem) uniquePRLines.add(`${prDoc}-${prItem}`);
+          if (poDoc) uniquePOs.add(poDoc);
+
+          if (poDoc) {
+            if (!supplierSummary[poDoc]) {
+              supplierSummary[poDoc] = { poDoc, supplier, lines: 0, orderQty: 0, orderUnit, skuQty: 0, sku, value: 0, currency };
+            }
+            supplierSummary[poDoc].lines += 1;
+            supplierSummary[poDoc].orderQty += orderQty;
+            supplierSummary[poDoc].skuQty += qtySKU;
+            supplierSummary[poDoc].value += lineValue;
+          }
+
+          if (!poAgg[material]) {
+            poAgg[material] = {
+              poDocs: new Set(),
+              poLines: 0,
+              prDocs: new Set(),
+              prItems: new Set(),
+              orderQty: 0,
+              orderUnit,
+              qtySKU: 0,
+              stillToDeliver: 0,
+              value: 0,
+              currency,
+              suppliers: new Set()
+            };
+          }
+          if (poDoc) poAgg[material].poDocs.add(poDoc);
+          poAgg[material].poLines += 1;
+          if (prDoc) poAgg[material].prDocs.add(prDoc);
+          if (prItem) poAgg[material].prItems.add(prItem);
+          poAgg[material].orderQty += orderQty;
+          poAgg[material].qtySKU += qtySKU;
+          poAgg[material].stillToDeliver += stillToDeliver;
+          poAgg[material].value += lineValue;
+          if (supplier) poAgg[material].suppliers.add(supplier);
+
+          return {
+            poDoc, poItem, supplier, material,
+            shortText: str(r['Short Text']),
+            orderUnit, orderQty, sku, qtySKU, stillToDeliver,
+            prDoc, prItem, netPrice, currency, lineValue,
+            deliveryDate: str(r['Delivery Date'])
+          };
+        });
+
+      // Merge & Compute Coverage for every product row in Procurement_List
+      STATE.procurement = validProducts.map((r, idx) => {
+        const code = str(r['Material Code']);
+        const desc = str(r['Material Description']);
+        const mType = str(r['Material Type']);
+        const category = code.includes('-') ? code.split('-')[0].toUpperCase() : (mType || 'OTHER');
+        const uom = str(r['UOM']);
+        const bomInfo = bomAgg[code] || { plannedReq: 0, forecastReq: 0, fgs: new Set() };
+
+        const qtyPerKit = num(r['Qty per Kit']) || bomInfo.plannedReq;
+        const minSS = num(r['MIN']) || (qtyPerKit * minKits);
+        const maxSS = num(r['MAX']) || (qtyPerKit * maxKits);
+        const forecast = bomInfo.forecastReq > 0 ? bomInfo.forecastReq : (qtyPerKit * 12);
+
+        const stockStore = num(r['Stock @ Store']);
+        const stockGRN = num(r['Stock @ GRN Stage']);
+        const onHandTotal = stockStore + stockGRN;
+
+        const poInfo = poAgg[code];
+        const poQtySKU = poInfo ? poInfo.qtySKU : num(r['SCM Commitment Qty']);
+        const stockAfterPO = r['Stock after commitment'] !== undefined && r['Stock after commitment'] !== ''
+          ? num(r['Stock after commitment'])
+          : (onHandTotal + poQtySKU);
+
+        const minCovPct = minSS > 0 ? (stockAfterPO / minSS) * 100 : 0;
+        const maxCovPct = maxSS > 0 ? (stockAfterPO / maxSS) * 100 : 0;
+        const fcCovPct = forecast > 0 ? (stockAfterPO / forecast) * 100 : 0;
+
+        const minBalance = Math.max(0, minSS - stockAfterPO);
+        const maxBalance = Math.max(0, maxSS - stockAfterPO);
+        const fcBalance = Math.max(0, forecast - stockAfterPO);
+        const excessAboveMin = Math.max(0, stockAfterPO - minSS);
+        const shipsetsCovered = qtyPerKit > 0 ? (stockAfterPO / qtyPerKit) : 0;
+
+        let statusAfter = str(r['Based on Commitment status']);
+        if (!statusAfter) {
+          if (stockAfterPO >= maxSS) statusAfter = 'Stocks OK';
+          else if (stockAfterPO >= minSS) statusAfter = 'Item to watch out';
+          else statusAfter = 'Low level';
+        }
+
+        return {
+          slNo: num(r['Sl No']) || (idx + 1),
+          code,
+          desc,
+          category,
+          uom,
+          fgUsage: bomInfo.fgs.size > 0 ? Array.from(bomInfo.fgs).sort().join(', ') : 'Unmapped',
+          qtyPerKit,
+          minSS,
+          maxSS,
+          forecast,
+          stockStore,
+          stockGRN,
+          onHandTotal,
+          poQtySKU,
+          stockAfterPO,
+          minCovPct,
+          maxCovPct,
+          fcCovPct,
+          minBalance,
+          maxBalance,
+          fcBalance,
+          excessAboveMin,
+          shipsetsCovered,
+          statusAfter,
+          poDocs: poInfo ? Array.from(poInfo.poDocs).join(', ') : 'None',
+          poLines: poInfo ? poInfo.poLines : 0,
+          prDocs: poInfo ? Array.from(poInfo.prDocs).join(', ') : 'None',
+          prItems: poInfo ? Array.from(poInfo.prItems).join(', ') : '-',
+          prLineCount: poInfo ? poInfo.prItems.size : 0,
+          suppliers: poInfo ? Array.from(poInfo.suppliers).join(', ') : 'No Open PO',
+          poValue: poInfo ? poInfo.value : 0,
+          poCurrency: poInfo ? poInfo.currency : 'USD'
+        };
+      });
+
+      const sumBy = (arr, fn) => arr.reduce((acc, item) => acc + fn(item), 0);
+      const P = STATE.procurement;
+
+      const totalParts = P.length;
+      const total1Kit = sumBy(P, d => d.qtyPerKit);
+      const totalMinSS = sumBy(P, d => d.minSS);
+      const totalMaxSS = sumBy(P, d => d.maxSS);
+      const totalForecast = sumBy(P, d => d.forecast);
+      const totalOnHand = sumBy(P, d => d.onHandTotal);
+      const totalStore = sumBy(P, d => d.stockStore);
+      const totalGRN = sumBy(P, d => d.stockGRN);
+      const totalPOSKU = sumBy(P, d => d.poQtySKU);
+      const totalPostPO = sumBy(P, d => d.stockAfterPO);
+      const totalMinBal = sumBy(P, d => d.minBalance);
+      const totalMaxBal = sumBy(P, d => d.maxBalance);
+      const totalFcBal = sumBy(P, d => d.fcBalance);
+      const totalExcess = sumBy(P, d => d.excessAboveMin);
+      const totalPOOrderQty = sumBy(STATE.poLines, l => l.orderQty);
+      const totalPOStillDeliver = sumBy(STATE.poLines, l => l.stillToDeliver);
+      const totalPOValue = sumBy(STATE.poLines, l => l.lineValue);
+
+      const bottleneckKits = P.length > 0 ? Math.min(...P.map(d => d.shipsetsCovered)) : 0;
+      const belowMinCount = P.filter(d => d.stockAfterPO < d.minSS).length;
+      const belowMaxCount = P.filter(d => d.stockAfterPO < d.maxSS).length;
+      const zeroStockZeroPOCount = P.filter(d => d.stockAfterPO <= 0).length;
+      const withPOCount = P.filter(d => d.poQtySKU > 0).length;
+      const withoutPOCount = P.filter(d => d.poQtySKU <= 0).length;
+      const excessParts = P.filter(d => d.excessAboveMin > 0);
+
+      STATE.metrics = {
+        totalParts, total1Kit, totalMinSS, totalMaxSS, totalForecast,
+        totalOnHand, totalStore, totalGRN, totalPOSKU, totalPostPO,
+        totalMinBal, totalMaxBal, totalFcBal, totalExcess,
+        totalPOOrderQty, totalPOStillDeliver, totalPOValue,
+        bottleneckKits, belowMinCount, belowMaxCount, zeroStockZeroPOCount,
+        withPOCount, withoutPOCount, excessParts,
+        uniquePRCount: uniquePRs.size,
+        uniquePRList: Array.from(uniquePRs),
+        uniquePRLineCount: uniquePRLines.size,
+        uniquePOCount: uniquePOs.size,
+        poLineCount: STATE.poLines.length,
+        supplierList: Object.values(supplierSummary),
+        totalFGPlannedKit: sumBy(STATE.fgDemand, f => f.plannedKit),
+        totalFGAnnualForecast: sumBy(STATE.fgDemand, f => f.annualForecast),
+        uniquePrograms: new Set(STATE.fgDemand.map(f => f.program)).size
+      };
+
+      STATE.sourceMode = sourceLabel;
+      STATE.sourceDetail = detailMsg;
+      STATE.lastUpdated = new Date();
+
+      populateFilterDropdowns();
+      renderDashboard();
+    }
+
+    function populateFilterDropdowns() {
+      const catSel = document.getElementById('categoryFilter');
+      const prevCat = catSel.value;
+      const categories = Array.from(new Set(STATE.procurement.map(d => d.category))).sort();
+      catSel.innerHTML = `<option value="ALL">All Categories (${STATE.procurement.length} Parts)</option>` +
+        categories.map(c => {
+          const cnt = STATE.procurement.filter(d => d.category === c).length;
+          return `<option value="${c}">${c} Parts (${cnt})</option>`;
+        }).join('');
+      if (categories.includes(prevCat)) catSel.value = prevCat;
+
+      const stSel = document.getElementById('statusFilter');
+      const prevSt = stSel.value;
+      const statuses = Array.from(new Set(STATE.procurement.map(d => d.statusAfter)));
+      stSel.innerHTML = `<option value="ALL">All Post-PO Statuses</option>` +
+        statuses.map(s => {
+          const cnt = STATE.procurement.filter(d => d.statusAfter === s).length;
+          return `<option value="${s}">${s} (${cnt})</option>`;
+        }).join('');
+      if (statuses.includes(prevSt)) stSel.value = prevSt;
+    }
+
+    function getStatusBadge(status) {
+      const s = status.toLowerCase();
+      if (s.includes('low')) return `<span class="pill pill-red">${status}</span>`;
+      if (s.includes('watch')) return `<span class="pill pill-amber">${status}</span>`;
+      if (s.includes('ok')) return `<span class="pill pill-green">${status}</span>`;
+      return `<span class="pill pill-slate">${status}</span>`;
+    }
+
+    function renderDashboard() {
+      const m = STATE.metrics;
+      const P = STATE.procurement;
+      const cat = document.getElementById('categoryFilter').value;
+      const st = document.getElementById('statusFilter').value;
+      const poF = document.getElementById('poFilter').value;
+
+      const filtered = P.filter(d => {
+        if (cat !== 'ALL' && d.category !== cat) return false;
+        if (st !== 'ALL' && d.statusAfter !== st) return false;
+        if (poF === 'WITH_PO' && d.poQtySKU <= 0) return false;
+        if (poF === 'NO_PO' && d.poQtySKU > 0) return false;
+        return true;
+      });
+
+      const catCounts = Array.from(new Set(P.map(d => d.category)))
+        .map(c => `${P.filter(d => d.category === c).length} ${c}`).join(', ');
+      document.getElementById('headerSubtitle').textContent =
+        `${m.totalParts} Procurement Parts (${catCounts || '0'}) • Policy: Min SS = ${STATE.minSSKits} Kits | Max SS = ${STATE.maxSSKits} Kits • Annual Forecast: ${fmt(m.totalFGAnnualForecast)} FG Units (${fmt(m.totalForecast)} Child Units)`;
+
+      const badge = document.getElementById('connectionBadge');
+      if (STATE.sourceMode.includes('Live') || STATE.sourceMode.includes('Uploaded')) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> ${STATE.sourceMode}`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-400/30';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> ${STATE.sourceMode}`;
+      }
+
+      document.getElementById('syncDetailMessage').textContent = STATE.sourceDetail;
+      document.getElementById('lastSyncTimestamp').textContent =
+        `Last Sync: ${STATE.lastUpdated ? STATE.lastUpdated.toLocaleTimeString() : 'Now'}`;
+
+      const zeroPartsList = P.filter(d => d.stockAfterPO <= 0).map(d => d.code).join(', ') || 'None';
+      const excessSummary = m.excessParts.map(d => `${d.code} (${fmt(d.shipsetsCovered, 1)} kits)`).join(' & ') || 'None';
+      const prConvPct = m.uniquePRLineCount > 0 ? Math.min(100, Math.round((m.poLineCount / m.uniquePRLineCount) * 100)) : 0;
+
+      document.getElementById('executiveBanner').innerHTML = `
+        <div class="flex items-start gap-3.5">
+          <div class="p-2.5 rounded-xl bg-rose-500/20 border border-rose-400/30 text-rose-300 shrink-0 mt-0.5">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-rose-200">
+              Live MRP Status: ${fmt(m.bottleneckKits, 2)} Complete Shipsets Buildable &bull; ${m.withoutPOCount} of ${m.totalParts} Parts Without Open POs
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">
+              Post-PO inventory totals <strong class="text-white">${fmt(m.totalPostPO, 2)} units</strong>, but <strong class="text-rose-300">${m.zeroStockZeroPOCount} parts (${zeroPartsList})</strong> have 0 stock and 0 Open POs. Meanwhile, <strong class="text-emerald-300">${excessSummary}</strong> hold <strong class="text-white">${fmt(m.totalExcess)} excess units</strong> above ${STATE.minSSKits}-kit Min SS.
+            </p>
+          </div>
+        </div>
+        <div class="flex flex-wrap sm:flex-nowrap gap-3 shrink-0">
+          <div class="bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-center">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Bottleneck Kits</div>
+            <div class="text-lg font-extrabold ${m.bottleneckKits >= 1 ? 'text-emerald-400' : 'text-rose-400'}">${fmt(m.bottleneckKits, 2)} Kits</div>
+          </div>
+          <div class="bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-center">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">PR &rarr; PO Conversion</div>
+            <div class="text-lg font-extrabold text-emerald-400">${prConvPct}% (${m.uniquePRLineCount} Lines)</div>
+          </div>
+          <div class="bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-center">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Unordered Parts</div>
+            <div class="text-lg font-extrabold text-amber-400">${m.withoutPOCount} / ${m.totalParts} Parts</div>
+          </div>
+        </div>
+      `;
+
+      const minCovPct = m.totalMinSS > 0 ? (m.totalPostPO / m.totalMinSS) * 100 : 0;
+      const maxCovPct = m.totalMaxSS > 0 ? (m.totalPostPO / m.totalMaxSS) * 100 : 0;
+      const fcCovPct = m.totalForecast > 0 ? (m.totalPostPO / m.totalForecast) * 100 : 0;
+      const delivPendingPct = m.totalPOOrderQty > 0 ? Math.round((m.totalPOStillDeliver / m.totalPOOrderQty) * 100) : 0;
+
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="card kpi-card p-4 border-t-4 border-t-blue-600">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">1-Shipset &amp; Forecast</span>
+            <span class="pill pill-blue">${m.totalParts} Parts</span>
+          </div>
+          <div class="mt-2.5 text-2xl font-extrabold text-slate-900">${fmt(m.total1Kit)} <span class="text-xs font-medium text-slate-500">units/kit</span></div>
+          <div class="mt-2 pt-2 border-t border-slate-100 text-xs text-slate-600 flex justify-between">
+            <span>Annual Forecast:</span>
+            <strong class="text-slate-900">${fmt(m.totalForecast)} units</strong>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-0.5">${STATE.fgDemand.length} FGs (${fmt(m.totalFGAnnualForecast)} FG kits/yr)</div>
+        </div>
+
+        <div class="card kpi-card p-4 border-t-4 border-t-indigo-600">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Min SS (${STATE.minSSKits} Kits)</span>
+            <span class="pill ${minCovPct >= 100 ? 'pill-green' : 'pill-amber'}">${fmt(minCovPct, 1)}% Gross</span>
+          </div>
+          <div class="mt-2.5 text-2xl font-extrabold text-slate-900">${fmt(m.totalPostPO, 1)} <span class="text-xs font-medium text-slate-500">/ ${fmt(m.totalMinSS)}</span></div>
+          <div class="mt-2 pt-2 border-t border-slate-100 text-xs text-rose-600 flex justify-between">
+            <span>Net Min Balance:</span>
+            <strong>${fmt(m.totalMinBal, 2)} units</strong>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-0.5">${m.belowMinCount} of ${m.totalParts} parts below Min SS</div>
+        </div>
+
+        <div class="card kpi-card p-4 border-t-4 border-t-violet-600">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Max SS (${STATE.maxSSKits} Kits)</span>
+            <span class="pill pill-slate">${fmt(maxCovPct, 1)}% Gross</span>
+          </div>
+          <div class="mt-2.5 text-2xl font-extrabold text-slate-900">${fmt(m.totalPostPO, 1)} <span class="text-xs font-medium text-slate-500">/ ${fmt(m.totalMaxSS)}</span></div>
+          <div class="mt-2 pt-2 border-t border-slate-100 text-xs text-rose-600 flex justify-between">
+            <span>Net Max Balance:</span>
+            <strong>${fmt(m.totalMaxBal, 2)} units</strong>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-0.5">${m.belowMaxCount} of ${m.totalParts} parts below Max SS</div>
+        </div>
+
+        <div class="card kpi-card p-4 border-t-4 border-t-amber-500">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Forecast Coverage</span>
+            <span class="pill pill-red">${fmt(fcCovPct, 1)}% Gross</span>
+          </div>
+          <div class="mt-2.5 text-2xl font-extrabold text-slate-900">${fmt(m.totalPostPO, 1)} <span class="text-xs font-medium text-slate-500">/ ${fmt(m.totalForecast)}</span></div>
+          <div class="mt-2 pt-2 border-t border-slate-100 text-xs text-rose-600 flex justify-between">
+            <span>Forecast Balance:</span>
+            <strong>${fmt(m.totalFcBal, 2)} units</strong>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-0.5">${P.filter(d => d.stockAfterPO >= d.forecast).length} of ${m.totalParts} parts cover full year</div>
+        </div>
+
+        <div class="card kpi-card p-4 border-t-4 border-t-emerald-600">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Open PO Qty &amp; Bal</span>
+            <span class="pill pill-green">${m.uniquePOCount} Open POs</span>
+          </div>
+          <div class="mt-2.5 text-2xl font-extrabold text-slate-900">${fmt(m.totalPOSKU, 2)} <span class="text-xs font-medium text-slate-500">SKU Qty</span></div>
+          <div class="mt-2 pt-2 border-t border-slate-100 text-xs text-slate-700 flex justify-between">
+            <span>Still to Deliver:</span>
+            <strong class="text-amber-600">${fmt(m.totalPOStillDeliver)} (${delivPendingPct}%)</strong>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Value: $${fmt(m.totalPOValue, 2)} (${m.poLineCount} lines)</div>
+        </div>
+
+        <div class="card kpi-card p-4 border-t-4 border-t-cyan-600">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">PR Conversion Status</span>
+            <span class="pill pill-green">0 Unconverted</span>
+          </div>
+          <div class="mt-2.5 text-2xl font-extrabold text-slate-900">${m.uniquePRCount} PR <span class="text-xs font-medium text-slate-500">(${m.uniquePRLineCount} Items)</span></div>
+          <div class="mt-2 pt-2 border-t border-slate-100 text-xs text-emerald-700 flex justify-between">
+            <span>Open PR Balance:</span>
+            <strong>0 Lines (${prConvPct}% PO)</strong>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-0.5">${m.withoutPOCount} parts still need new PRs</div>
+        </div>
+      `;
+
+      const supplierHtml = m.supplierList.map(s =>
+        `&bull; <strong>PO #${s.poDoc}</strong> (${s.supplier}): ${s.lines} lines, ${fmt(s.orderQty)} ${s.orderUnit} (${fmt(s.skuQty, 2)} ${s.sku}) &mdash; $${fmt(s.value, 2)}`
+      ).join('<br/>') || 'No active POs found';
+
+      document.getElementById('prPoFunnelCard').innerHTML = `
+        <div>
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-slate-900">PR &rarr; PO Conversion Funnel</h3>
+            <span class="pill pill-green">Live Sheet</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">Live requisition conversion &amp; open delivery schedule</p>
+
+          <div class="mt-4 space-y-3">
+            <div class="p-3 rounded-xl bg-slate-100/80 border border-slate-200">
+              <div class="flex justify-between items-center text-xs font-semibold text-slate-600">
+                <span>1. Total Active PRs</span>
+                <span class="text-slate-900 font-bold">${m.uniquePRCount} PR (${m.uniquePRLineCount} Items)</span>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-1">PR <code class="font-mono text-slate-700">#${m.uniquePRList.join(', ') || 'None'}</code> covering ${m.withPOCount} materials</div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200">
+              <div class="flex justify-between items-center text-xs font-semibold text-emerald-800">
+                <span>2. Converted to POs</span>
+                <span class="font-bold">${prConvPct}% (${m.uniquePOCount} POs / ${m.poLineCount} Lines)</span>
+              </div>
+              <div class="text-[11px] text-emerald-700 mt-1">${supplierHtml}</div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-blue-50/80 border border-blue-200">
+              <div class="flex justify-between items-center text-xs font-semibold text-blue-800">
+                <span>3. Unconverted PR Balance</span>
+                <span class="font-bold">0 PRs / 0 Lines</span>
+              </div>
+              <div class="text-[11px] text-blue-700 mt-1">All raised PR lines are converted; <strong>${m.withoutPOCount} parts have no PR/PO raised yet</strong>.</div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-amber-50/80 border border-amber-200">
+              <div class="flex justify-between items-center text-xs font-semibold text-amber-900">
+                <span>4. PO Delivery Balance</span>
+                <span class="font-bold">${fmt(m.totalPOStillDeliver)} Pending</span>
+              </div>
+              <div class="text-[11px] text-amber-800 mt-1">${delivPendingPct}% of ordered PO qty (${fmt(m.totalPOSKU, 2)} in SKU) is still in-transit.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-200">
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-slate-500 font-medium">Total Open PO Commitment:</span>
+            <span class="text-sm font-extrabold text-slate-900">$${fmt(m.totalPOValue, 2)} USD</span>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('masterTableHead').innerHTML = `
+        <th class="py-3 px-3">Code &amp; Description</th>
+        <th class="py-3 px-2.5">FG Used</th>
+        <th class="py-3 px-2.5 text-right">1-Kit Qty</th>
+        <th class="py-3 px-2.5 text-right">On-Hand + GRN</th>
+        <th class="py-3 px-2.5 text-right bg-slate-800">Open PO (SKU)</th>
+        <th class="py-3 px-2.5 text-right bg-slate-800">Post-PO Stock</th>
+        <th class="py-3 px-2.5 text-right">Kits Cov.</th>
+        <th class="py-3 px-2.5 text-right">Min SS (${STATE.minSSKits}K) / Cov%</th>
+        <th class="py-3 px-2.5 text-right text-rose-300">Min SS Bal.</th>
+        <th class="py-3 px-2.5 text-right">Max SS (${STATE.maxSSKits}K) / Cov%</th>
+        <th class="py-3 px-2.5 text-right text-rose-300">Max SS Bal.</th>
+        <th class="py-3 px-2.5 text-right">Forecast / Cov%</th>
+        <th class="py-3 px-2.5 text-right text-amber-300">Forecast Bal.</th>
+        <th class="py-3 px-2.5">PR &rarr; PO Status</th>
+        <th class="py-3 px-3">Post-PO Action</th>
+      `;
+
+      document.getElementById('rowCountBadge').textContent = `Showing ${filtered.length} of ${P.length} Parts`;
+
+      document.getElementById('masterTableBody').innerHTML = filtered.map(d => {
+        const poBadge = d.poQtySKU > 0
+          ? `<div class="font-semibold text-emerald-700">${fmt(d.poQtySKU, 2)} ${d.uom}</div><div class="text-[10px] text-slate-500">PR #${d.prDocs} (${d.prLineCount}L &rarr; 100% PO)</div>`
+          : `<span class="pill pill-slate">No PR / PO</span>`;
+
+        const kitsColor = d.shipsetsCovered >= STATE.minSSKits ? 'text-emerald-700 font-bold' : (d.shipsetsCovered >= 1 ? 'text-amber-600 font-bold' : 'text-rose-600 font-bold');
+
+        return `
+          <tr class="hover:bg-slate-50 transition-colors">
+            <td class="py-2.5 px-3">
+              <div class="font-bold text-slate-900">${d.code} <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 ml-1">${d.uom}</span></div>
+              <div class="text-[11px] text-slate-500">${d.desc}</div>
+            </td>
+            <td class="py-2.5 px-2.5 text-[11px] text-slate-600 font-medium">${d.fgUsage}</td>
+            <td class="py-2.5 px-2.5 text-right font-semibold text-slate-800">${fmt(d.qtyPerKit)}</td>
+            <td class="py-2.5 px-2.5 text-right text-slate-700">
+              <div class="font-semibold">${fmt(d.onHandTotal)}</div>
+              <div class="text-[10px] text-slate-400">S:${fmt(d.stockStore)} | G:${fmt(d.stockGRN)}</div>
+            </td>
+            <td class="py-2.5 px-2.5 text-right bg-blue-50/40 font-semibold text-blue-700">${fmt(d.poQtySKU, 2)}</td>
+            <td class="py-2.5 px-2.5 text-right bg-blue-50/40 font-bold text-slate-900">${fmt(d.stockAfterPO, 2)}</td>
+            <td class="py-2.5 px-2.5 text-right ${kitsColor}">${fmt(d.shipsetsCovered, 2)}</td>
+            <td class="py-2.5 px-2.5 text-right">
+              <div class="font-semibold text-slate-800">${fmt(d.minSS)}</div>
+              <div class="text-[10px] ${d.minCovPct >= 100 ? 'text-emerald-600 font-bold' : 'text-slate-500'}">${fmt(d.minCovPct, 1)}%</div>
+            </td>
+            <td class="py-2.5 px-2.5 text-right font-bold ${d.minBalance > 0 ? 'text-rose-600' : 'text-emerald-600'}">${fmt(d.minBalance, 2)}</td>
+            <td class="py-2.5 px-2.5 text-right">
+              <div class="font-semibold text-slate-800">${fmt(d.maxSS)}</div>
+              <div class="text-[10px] ${d.maxCovPct >= 100 ? 'text-emerald-600 font-bold' : 'text-slate-500'}">${fmt(d.maxCovPct, 1)}%</div>
+            </td>
+            <td class="py-2.5 px-2.5 text-right font-bold ${d.maxBalance > 0 ? 'text-rose-600' : 'text-emerald-600'}">${fmt(d.maxBalance, 2)}</td>
+            <td class="py-2.5 px-2.5 text-right">
+              <div class="font-semibold text-slate-800">${fmt(d.forecast)}</div>
+              <div class="text-[10px] ${d.fcCovPct >= 100 ? 'text-emerald-600 font-bold' : 'text-slate-500'}">${fmt(d.fcCovPct, 1)}%</div>
+            </td>
+            <td class="py-2.5 px-2.5 text-right font-bold ${d.fcBalance > 0 ? 'text-amber-700' : 'text-emerald-600'}">${fmt(d.fcBalance, 2)}</td>
+            <td class="py-2.5 px-2.5">${poBadge}</td>
+            <td class="py-2.5 px-3">${getStatusBadge(d.statusAfter)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const sum = (arr, k) => arr.reduce((a, b) => a + b[k], 0);
+      const totKit = sum(filtered, 'qtyPerKit');
+      const totPostPO = sum(filtered, 'stockAfterPO');
+
+      document.getElementById('masterTableFoot').innerHTML = `
+        <tr>
+          <td colspan="2" class="py-3 px-3">Filtered Portfolio Total (${filtered.length} Parts)</td>
+          <td class="py-3 px-2.5 text-right">${fmt(totKit)}</td>
+          <td class="py-3 px-2.5 text-right">${fmt(sum(filtered, 'onHandTotal'))}</td>
+          <td class="py-3 px-2.5 text-right text-blue-700">${fmt(sum(filtered, 'poQtySKU'), 2)}</td>
+          <td class="py-3 px-2.5 text-right">${fmt(totPostPO, 2)}</td>
+          <td class="py-3 px-2.5 text-right">${totKit ? fmt(totPostPO / totKit, 2) : '0.00'} avg</td>
+          <td class="py-3 px-2.5 text-right">${fmt(sum(filtered, 'minSS'))}</td>
+          <td class="py-3 px-2.5 text-right text-rose-600">${fmt(sum(filtered, 'minBalance'), 2)}</td>
+          <td class="py-3 px-2.5 text-right">${fmt(sum(filtered, 'maxSS'))}</td>
+          <td class="py-3 px-2.5 text-right text-rose-600">${fmt(sum(filtered, 'maxBalance'), 2)}</td>
+          <td class="py-3 px-2.5 text-right">${fmt(sum(filtered, 'forecast'))}</td>
+          <td class="py-3 px-2.5 text-right text-amber-700">${fmt(sum(filtered, 'fcBalance'), 2)}</td>
+          <td colspan="2" class="py-3 px-3 text-right text-[11px] font-semibold text-slate-600">PR Bal: 0 Lines</td>
+        </tr>
+      `;
+
+      document.getElementById('fgSubtitle').textContent = `Drives BOM explosion for 1-Kit (${fmt(m.totalFGPlannedKit)} FG) & Annual Forecast (${fmt(m.totalFGAnnualForecast)} FG)`;
+      document.getElementById('fgProgramBadge').textContent = `${m.uniquePrograms} Programs`;
+      document.getElementById('fgTableBody').innerHTML = STATE.fgDemand.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-2.5 font-medium text-slate-700">${r.program}</td>
+          <td class="py-2 px-2.5 font-bold text-slate-900">${r.fgCode}</td>
+          <td class="py-2 px-2.5"><span class="pill ${r.phase === 'FAI' ? 'pill-amber' : 'pill-blue'}">${r.phase}</span></td>
+          <td class="py-2 px-2.5 text-right font-semibold">${fmt(r.plannedKit)}</td>
+          <td class="py-2 px-2.5 text-right font-semibold">${fmt(r.annualForecast)}</td>
+          <td class="py-2 px-2.5 text-right text-slate-500">${r.plannedKit ? (r.annualForecast / r.plannedKit).toFixed(1) + 'x' : '-'}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('fgTableFoot').innerHTML = `
+        <tr>
+          <td colspan="3" class="py-2 px-2.5">Total FG Demand Portfolio (${STATE.fgDemand.length} FGs)</td>
+          <td class="py-2 px-2.5 text-right">${fmt(m.totalFGPlannedKit)}</td>
+          <td class="py-2 px-2.5 text-right">${fmt(m.totalFGAnnualForecast)}</td>
+          <td class="py-2 px-2.5 text-right">${m.totalFGPlannedKit ? (m.totalFGAnnualForecast / m.totalFGPlannedKit).toFixed(2) + 'x' : '-'}</td>
+        </tr>
+      `;
+
+      document.getElementById('poSubtitle').textContent = `${m.poLineCount} Open PO lines across ${m.uniquePOCount} POs (${delivPendingPct}% pending delivery)`;
+      document.getElementById('poConversionPill').textContent = `${prConvPct}% PR Converted`;
+      document.getElementById('poTableBody').innerHTML = STATE.poLines.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-2 font-mono text-[11px] text-slate-700">${r.prDoc}-${r.prItem}</td>
+          <td class="py-2 px-2 font-mono text-[11px] font-semibold text-blue-700">${r.poDoc}-${r.poItem}</td>
+          <td class="py-2 px-2 font-medium text-slate-800">${r.supplier}</td>
+          <td class="py-2 px-2 font-bold text-slate-900">${r.material}</td>
+          <td class="py-2 px-2 text-right">${fmt(r.orderQty)} ${r.orderUnit}</td>
+          <td class="py-2 px-2 text-right font-semibold text-emerald-700">${fmt(r.qtySKU, 2)} ${r.sku}</td>
+          <td class="py-2 px-2 text-right text-amber-700 font-semibold">${fmt(r.stillToDeliver)}</td>
+          <td class="py-2 px-2 text-right font-bold text-slate-900">$${fmt(r.lineValue, 2)}</td>
+        </tr>
+      `).join('');
+
+      const noPOParts = P.filter(d => d.poQtySKU <= 0 && d.minBalance > 0).map(d => d.code).join(', ') || 'None';
+      const partialPOParts = P.filter(d => d.poQtySKU > 0 && d.minBalance > 0).map(d => `${d.code} (-${fmt(d.minBalance, 1)} ${d.uom})`).join(', ') || 'None';
+      const freezeParts = m.excessParts.map(d => `${d.code} (${fmt(d.stockAfterPO)} ${d.uom} = ${fmt(d.shipsetsCovered, 1)} kits)`).join(', ') || 'None';
+
+      document.getElementById('actionPlanSection').innerHTML = `
+        <h3 class="text-sm font-bold uppercase tracking-wider text-blue-400 mb-3">Dynamic Management Action Plan (Auto-Calculated from Live Sheet)</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          <div class="p-3.5 rounded-xl bg-white/5 border border-white/10">
+            <div class="font-bold text-rose-300 text-sm mb-1">1. Raise New PR/POs (${P.filter(d => d.poQtySKU <= 0 && d.minBalance > 0).length} Uncovered Parts)</div>
+            <p class="text-slate-300 leading-relaxed">
+              Release PRs/POs for parts with shortages and zero Open POs: <strong>${noPOParts}</strong>.
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-white/5 border border-white/10">
+            <div class="font-bold text-amber-300 text-sm mb-1">2. Expedite &amp; Top-Up Open POs (${fmt(m.totalPOSKU, 2)} SKU Qty)</div>
+            <p class="text-slate-300 leading-relaxed">
+              Expedite pending deliveries on POs <strong>#${Array.from(new Set(STATE.poLines.map(l => l.poDoc))).join(', #') || 'None'}</strong> and supplement Min SS gaps on: <strong>${partialPOParts}</strong>.
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-white/5 border border-white/10">
+            <div class="font-bold text-emerald-300 text-sm mb-1">3. Freeze Orders on Excess Stock (${m.excessParts.length} Parts)</div>
+            <p class="text-slate-300 leading-relaxed">
+              Hold new procurement for parts exceeding ${STATE.minSSKits}-kit Min SS: <strong>${freezeParts}</strong> (${fmt(m.totalExcess)} excess units).
+            </p>
+          </div>
+        </div>
+      `;
+
+      updateCharts(filtered);
+    }
+
+    function updateCharts(dataset) {
+      if (typeof Chart === 'undefined') return;
+      const labels = dataset.map(d => d.code);
+
+      document.getElementById('chart1Badge').textContent = `${dataset.length} Parts`;
+      document.getElementById('chart1Subtitle').textContent = `On-Hand + Open PO vs. Min SS (${STATE.minSSKits} Kits) & Max SS (${STATE.maxSSKits} Kits)`;
+      document.getElementById('chart1Footer').innerHTML = `
+        <span><strong class="text-slate-800">On-Hand + GRN:</strong> ${fmt(dataset.reduce((a, b) => a + b.onHandTotal, 0))} units</span>
+        <span><strong class="text-blue-600">Open PO Add-on:</strong> +${fmt(dataset.reduce((a, b) => a + b.poQtySKU, 0), 2)} units</span>
+      `;
+
+      document.getElementById('chart2Badge').textContent = `${fmt(dataset.reduce((a, b) => a + b.forecast, 0))} Total Req`;
+      const cappedCov = dataset.reduce((a, b) => a + Math.min(b.stockAfterPO, b.forecast), 0);
+      const fcShort = dataset.reduce((a, b) => a + b.fcBalance, 0);
+      document.getElementById('chart2Footer').innerHTML = `
+        <span><strong class="text-emerald-600">Covered:</strong> ${fmt(cappedCov, 2)} capped units</span>
+        <span><strong class="text-rose-600">Net Shortage:</strong> ${fmt(fcShort, 2)} units</span>
+      `;
+
+      const c1 = document.getElementById('minMaxChart');
+      const c2 = document.getElementById('forecastChart');
+      if (!c1 || !c2) return;
+
+      if (minMaxChartInstance) minMaxChartInstance.destroy();
+      minMaxChartInstance = new Chart(c1.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'On-Hand + GRN',
+              data: dataset.map(d => d.onHandTotal),
+              backgroundColor: '#0f172a',
+              borderRadius: 3,
+              stack: 'stock'
+            },
+            {
+              label: 'Open PO Qty (SKU)',
+              data: dataset.map(d => d.poQtySKU),
+              backgroundColor: '#2563eb',
+              borderRadius: 3,
+              stack: 'stock'
+            },
+            {
+              label: `Min SS (${STATE.minSSKits} Kits)`,
+              data: dataset.map(d => d.minSS),
+              type: 'line',
+              borderColor: '#f59e0b',
+              backgroundColor: '#f59e0b',
+              borderWidth: 2,
+              pointRadius: 3,
+              tension: 0.2
+            },
+            {
+              label: `Max SS (${STATE.maxSSKits} Kits)`,
+              data: dataset.map(d => d.maxSS),
+              type: 'line',
+              borderColor: '#dc2626',
+              backgroundColor: '#dc2626',
+              borderWidth: 2,
+              borderDash: [4, 4],
+              pointRadius: 3,
+              tension: 0.2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } },
+            tooltip: { mode: 'index', intersect: false }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+            y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+
+      if (forecastChartInstance) forecastChartInstance.destroy();
+      forecastChartInstance = new Chart(c2.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Covered Stock (Post-PO)',
+              data: dataset.map(d => Math.min(d.stockAfterPO, d.forecast)),
+              backgroundColor: '#10b981',
+              borderRadius: 3,
+              stack: 'fc'
+            },
+            {
+              label: 'Unmet Forecast Balance',
+              data: dataset.map(d => d.fcBalance),
+              backgroundColor: '#fecdd3',
+              borderColor: '#f43f5e',
+              borderWidth: 1,
+              borderRadius: 3,
+              stack: 'fc'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } },
+            tooltip: { mode: 'index', intersect: false }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false }, ticks: { font: { size: 10 } } },
+            y: { stacked: true, beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    async function syncFromGoogleSheet(manual = false) {
+      const badge = document.getElementById('connectionBadge');
+      if (manual) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> Syncing Google Sheet...`;
+      }
+
+      try {
+        const [procGrid, demandGrid, bomGrid, poGrid] = await Promise.all([
+          fetchTabGridSmart(STATE.sheetId, STATE.tabs.proc),
+          fetchTabGridSmart(STATE.sheetId, STATE.tabs.demand),
+          fetchTabGridSmart(STATE.sheetId, STATE.tabs.bom),
+          fetchTabGridSmart(STATE.sheetId, STATE.tabs.po)
+        ]);
+
+        parseGridsAndRebuild(
+          { proc: procGrid, demand: demandGrid, bom: bomGrid, po: poGrid },
+          'Live Google Sheet Synced (4/4 Tabs)',
+          `Connected directly to Google Sheet (${STATE.sheetId}). Any newly added rows or policy changes auto-sync.`
+        );
+      } catch (err) {
+        console.error('Google Sheet Sync Error:', err);
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-400/30';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> Sync Blocked — Check Sheet Sharing`;
+        document.getElementById('syncDetailMessage').textContent =
+          `Sync Error: ${err.message}. Open Google Sheet → Share → set General Access to "Anyone with the link" (Viewer), or upload .xlsx/.csv via Data Source.`;
+      }
+    }
+
+    function toggleConfigModal() {
+      const modal = document.getElementById('configModal');
+      modal.classList.toggle('hidden');
+      modal.classList.toggle('flex');
+    }
+
+    function applySheetConfig() {
+      STATE.sheetId = extractSheetId(document.getElementById('sheetIdInput').value);
+      STATE.tabs.proc = str(document.getElementById('tabProc').value) || 'Procurement_List';
+      STATE.tabs.demand = str(document.getElementById('tabDemand').value) || 'Demand_Parts';
+      STATE.tabs.bom = str(document.getElementById('tabBom').value) || 'BOM_Report';
+      STATE.tabs.po = str(document.getElementById('tabPo').value) || 'Open_PO_Report';
+      toggleConfigModal();
+      syncFromGoogleSheet(true);
+    }
+
+    document.getElementById('fileUploadInput').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+
+      const grids = { proc: [], demand: [], bom: [], po: [] };
+      for (const file of files) {
+        if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          wb.SheetNames.forEach(name => {
+            const arr2d = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '' });
+            if (name.includes('Procurement')) grids.proc = arr2d;
+            if (name.includes('Demand')) grids.demand = arr2d;
+            if (name.includes('BOM')) grids.bom = arr2d;
+            if (name.includes('Open_PO') || name.includes('PO_Report')) grids.po = arr2d;
+          });
+        } else if (file.name.endsWith('.csv')) {
+          const text = await file.text();
+          const arr2d = Papa.parse(text, { header: false }).data;
+          if (file.name.includes('Procurement')) grids.proc = arr2d;
+          if (file.name.includes('Demand')) grids.demand = arr2d;
+          if (file.name.includes('BOM')) grids.bom = arr2d;
+          if (file.name.includes('Open_PO') || file.name.includes('PO_Report')) grids.po = arr2d;
+        }
+      }
+      parseGridsAndRebuild(
+        grids,
+        `Uploaded File (${files.map(f => f.name).join(', ')})`,
+        `Loaded directly from local file(s): ${files.map(f => f.name).join(', ')}.`
+      );
+      toggleConfigModal();
+    });
+
+    function setupAutoRefresh() {
+      if (refreshTimer) clearInterval(refreshTimer);
+      const interval = parseInt(document.getElementById('autoRefreshSelect').value, 10);
+      if (interval > 0) {
+        refreshTimer = setInterval(() => syncFromGoogleSheet(false), interval);
+      }
+    }
+
+    document.getElementById('categoryFilter').addEventListener('change', renderDashboard);
+    document.getElementById('statusFilter').addEventListener('change', renderDashboard);
+    document.getElementById('poFilter').addEventListener('change', renderDashboard);
+    document.getElementById('autoRefreshSelect').addEventListener('change', setupAutoRefresh);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncFromGoogleSheet(false);
+      setupAutoRefresh();
+    });
+  </script>
+</body>
+</html>
