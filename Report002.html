@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Management Min-Max & MRP Report | Discrete Manufacturing Unit</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #0f172a;
+            --secondary: #1e293b;
+            --accent: #2563eb;
+            --accent-light: #eff6ff;
+            --success: #10b981;
+            --success-bg: #ecfdf5;
+            --warning: #f59e0b;
+            --warning-bg: #fffbeb;
+            --danger: #ef4444;
+            --danger-bg: #fef2f2;
+            --border: #e2e8f0;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding: 24px;
+        }
+
+        .container {
+            max-width: 1440px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 28px 32px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        header h1 {
+            font-size: 1.65rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        header p {
+            color: #cbd5e1;
+            font-size: 0.92rem;
+            margin-top: 4px;
+        }
+
+        .sync-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.12);
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--warning);
+        }
+
+        .dot.live { background-color: var(--success); box-shadow: 0 0 8px var(--success); }
+        .dot.error { background-color: var(--danger); }
+
+        /* Controls Bar */
+        .controls-bar {
+            background: var(--card-bg);
+            padding: 16px 24px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            margin-bottom: 24px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .control-group label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        input[type="text"], input[type="number"], select {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            color: var(--text-main);
+            background: #fff;
+        }
+
+        input[type="number"] {
+            width: 75px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        button {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: none;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .btn-primary {
+            background-color: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #1d4ed8;
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+        }
+
+        .btn-outline:hover {
+            background-color: var(--bg);
+        }
+
+        /* Alert Banner */
+        #statusBanner {
+            display: none;
+            padding: 14px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            border: 1px solid;
+        }
+
+        .banner-warn {
+            background: var(--warning-bg);
+            border-color: #fcd34d;
+            color: #92400e;
+        }
+
+        .banner-err {
+            background: var(--danger-bg);
+            border-color: #fca5a5;
+            color: #991b1b;
+        }
+
+        /* KPI Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .kpi-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+        }
+
+        .kpi-title {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+        }
+
+        .kpi-value {
+            font-size: 1.65rem;
+            font-weight: 700;
+            margin: 8px 0 4px;
+            color: var(--text-main);
+        }
+
+        .kpi-sub {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 0;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            padding: 10px 18px;
+            background: transparent;
+            color: var(--text-muted);
+            border-radius: 8px 8px 0 0;
+            font-weight: 600;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            white-space: nowrap;
+        }
+
+        .tab-btn.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+            background: var(--accent-light);
+        }
+
+        .tab-panel {
+            display: none;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        /* Cards & Charts */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            padding: 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .card-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        /* Tables */
+        .table-wrapper {
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f1f5f9;
+            color: #334155;
+            font-weight: 700;
+            padding: 11px 12px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        tr:hover td {
+            background-color: #f8fafc;
+        }
+
+        .num { text-align: right; font-variant-numeric: tabular-nums; }
+        .center { text-align: center; }
+
+        /* Status Badges */
+        .badge {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .badge-low { background: var(--danger-bg); color: var(--danger); }
+        .badge-watch { background: var(--warning-bg); color: #b45309; }
+        .badge-cancel { background: #e0e7ff; color: #3730a3; }
+        .badge-ok { background: var(--success-bg); color: #047857; }
+
+        @media (max-width: 768px) {
+            .grid-2 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div>
+            <h1 id="companyHeader">Discrete Manufacturing Unit — Management Min-Max & MRP Report</h1>
+            <p id="subHeader">Dynamic Live Sync from Google Sheets • Multi-Level BOM Explosion, Stock Coverage & SCM Commitments</p>
+        </div>
+        <div class="sync-badge">
+            <span class="dot" id="syncDot"></span>
+            <span id="syncText">Connecting to Google Sheet...</span>
+        </div>
+    </header>
+
+    <div id="statusBanner"></div>
+
+    <!-- Dynamic Controls (Zero Hardcoded Values) -->
+    <div class="controls-bar">
+        <div class="control-group">
+            <label for="sheetIdInput">Google Sheet ID:</label>
+            <input type="text" id="sheetIdInput" value="1u6m-2TPRKHdvtmz6oA69GDTOckcKIyLqgpF1PuG3wdU" style="width: 340px;">
+            <button class="btn-primary" onclick="loadAllSheets()">Refresh Live Data</button>
+            <button class="btn-outline" onclick="exportTableCSV()">Export MRP CSV</button>
+        </div>
+        <div class="control-group">
+            <label for="minSsInput">Min SS (Kits):</label>
+            <input type="number" id="minSsInput" min="1" step="1" onchange="recalculateDynamicMRP()">
+            <label for="maxSsInput">Max SS (Kits):</label>
+            <input type="number" id="maxSsInput" min="1" step="1" onchange="recalculateDynamicMRP()">
+            <label for="statusFilter">Filter Status:</label>
+            <select id="statusFilter" onchange="renderProcurementTable()">
+                <option value="ALL">All Materials</option>
+                <option value="Low level">Low Level (Shortage)</option>
+                <option value="Item to watch out">Item to Watch Out</option>
+                <option value="Optimal">Optimal (Between Min-Max)</option>
+                <option value="Cancel">Cancel / Excess</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Executive KPI Cards -->
+    <div class="kpi-grid" id="kpiGrid">
+        <div class="kpi-card">
+            <div class="kpi-title">Current Store Holding</div>
+            <div class="kpi-value" id="kpiStoreVal">—</div>
+            <div class="kpi-sub" id="kpiStoreSub">Loading CW00 store stock...</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title">Ideal Max Inventory</div>
+            <div class="kpi-value" id="kpiIdealVal">—</div>
+            <div class="kpi-sub" id="kpiIdealSub">Target Max SS capacity</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title">Safety Stock Deficit</div>
+            <div class="kpi-value" style="color: var(--danger);" id="kpiDeficitVal">—</div>
+            <div class="kpi-sub">Shortage below Min SS target</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title">Net Excess Holding</div>
+            <div class="kpi-value" style="color: var(--accent);" id="kpiExcessVal">—</div>
+            <div class="kpi-sub">Value held above Min SS</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title">SCM In-Transit Qty</div>
+            <div class="kpi-value" id="kpiScmQty">—</div>
+            <div class="kpi-sub" id="kpiScmSub">Open SAP PO commitments</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title">Projected Stock (Post-SCM)</div>
+            <div class="kpi-value" style="color: var(--success);" id="kpiProjQty">—</div>
+            <div class="kpi-sub">Store + GRN + Open POs</div>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('tab-exec', this)">1. Executive Summary & Analytics</button>
+        <button class="tab-btn" onclick="switchTab('tab-mrp', this)">2. Min-Max MRP Engine</button>
+        <button class="tab-btn" onclick="switchTab('tab-demand', this)">3. Demand & Multi-Level BOM</button>
+        <button class="tab-btn" onclick="switchTab('tab-sap', this)">4. Plant Stock & Open POs</button>
+    </div>
+
+    <!-- TAB 1: EXECUTIVE SUMMARY -->
+    <div id="tab-exec" class="tab-panel active">
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Before vs. After SCM Commitment Health</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Material Coverage: Store + GRN + SCM vs. MIN / MAX</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="coverageChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Procurement Action Matrix (Pre-Commitment vs. Post-Commitment)</span>
+            </div>
+            <div class="table-wrapper">
+                <table id="summaryMatrixTable">
+                    <thead>
+                        <tr>
+                            <th>Health Status</th>
+                            <th class="num">Before SCM (Count)</th>
+                            <th class="num">Before SCM (%)</th>
+                            <th>Recommended Store Action</th>
+                            <th class="num">After SCM (Count)</th>
+                            <th class="num">After SCM (%)</th>
+                            <th>Post-Commitment MRP Impact</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: MIN-MAX MRP ENGINE -->
+    <div id="tab-mrp" class="tab-panel">
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Master Min-Max MRP & Inventory Coverage Table</span>
+                <input type="text" id="mrpSearch" placeholder="Search Material Code or Description..." onkeyup="renderProcurementTable()" style="width: 280px;">
+            </div>
+            <div class="table-wrapper">
+                <table id="mrpTable">
+                    <thead>
+                        <tr>
+                            <th>Sl</th>
+                            <th>Material Code</th>
+                            <th>Description</th>
+                            <th>UOM</th>
+                            <th class="num">Qty/Kit</th>
+                            <th class="num">MIN</th>
+                            <th class="num">MAX</th>
+                            <th class="num">Store Stock</th>
+                            <th>Store Status</th>
+                            <th class="num">GRN Stock</th>
+                            <th class="num">SCM PO Qty</th>
+                            <th class="num">Post-SCM Stock</th>
+                            <th>Post-SCM Status</th>
+                            <th class="num">SS Cov.</th>
+                            <th class="num">Holding (INR)</th>
+                            <th class="num">Excess/Short (INR)</th>
+                            <th class="num">Net Short vs MIN</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: DEMAND & BOM -->
+    <div id="tab-demand" class="tab-panel">
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Program Demand & Production Schedule (DemandSheet)</span>
+            </div>
+            <div class="table-wrapper">
+                <table id="demandTable">
+                    <thead></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Multi-Level Indented Bill of Materials (BOMReport)</span>
+            </div>
+            <div class="table-wrapper">
+                <table id="bomTable">
+                    <thead></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: PLANT STOCK & OPEN POs -->
+    <div id="tab-sap" class="tab-panel">
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">SAP Plant Stock Across Storage Locations (PlantStock)</span>
+            </div>
+            <div class="table-wrapper">
+                <table id="plantStockTable">
+                    <thead></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">SAP Open Purchase Orders & In-Transit Commitments (DeliveryPendingPO)</span>
+            </div>
+            <div class="table-wrapper">
+                <table id="openPoTable">
+                    <thead></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Global state populated dynamically from Google Sheets Visualization API (JSONP - works cleanly on GitHub Pages without CORS issues)
+    const state = {
+        rawSheets: {},
+        mrpItems: [],
+        minSS: 3,
+        maxSS: 6,
+        charts: {}
+    };
+
+    function switchTab(tabId, btn) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    function setSyncStatus(mode, text) {
+        const dot = document.getElementById('syncDot');
+        const label = document.getElementById('syncText');
+        dot.className = 'dot ' + mode;
+        label.textContent = text;
+    }
+
+    function showBanner(type, htmlMsg) {
+        const banner = document.getElementById('statusBanner');
+        banner.className = type === 'error' ? 'banner-err' : 'banner-warn';
+        banner.innerHTML = htmlMsg;
+        banner.style.display = 'block';
+    }
+
+    function hideBanner() {
+        document.getElementById('statusBanner').style.display = 'none';
+    }
+
+    // Fetch a single Google Sheet tab via Google Visualization JSONP (bypasses CORS on static GitHub Pages)
+    function fetchGoogleSheetTab(sheetId, sheetName) {
+        return new Promise((resolve, reject) => {
+            const callbackName = 'gvizCb_' + sheetName.replace(/[^a-zA-Z0-9]/g, '') + '_' + Math.floor(Math.random() * 100000);
+            const script = document.createElement('script');
+            const timeout = setTimeout(() => {
+                cleanup();
+                reject(new Error(`Timeout loading sheet "${sheetName}". Ensure the Google Sheet is shared as "Anyone with the link can view".`));
+            }, 12000);
+
+            function cleanup() {
+                clearTimeout(timeout);
+                delete window[callbackName];
+                if (script.parentNode) script.parentNode.removeChild(script);
+            }
+
+            window[callbackName] = function(response) {
+                cleanup();
+                if (!response || response.status === 'error') {
+                    const msg = response && response.errors ? response.errors.map(e => e.detailed_message || e.message).join('; ') : 'Unknown API error';
+                    reject(new Error(`Error in "${sheetName}": ${msg}`));
+                    return;
+                }
+                resolve(parseGvizTable(response.table));
+            };
+
+            const encodedSheet = encodeURIComponent(sheetName);
+            script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?sheet=${encodedSheet}&tqx=responseHandler:${callbackName}`;
+            script.onerror = () => {
+                cleanup();
+                reject(new Error(`Network or permission error loading "${sheetName}". Verify Sheet sharing permissions.`));
+            };
+            document.body.appendChild(script);
+        });
+    }
+
+    // Convert gviz table structure into clean 2D array of values
+    function parseGvizTable(table) {
+        const rows = [];
+        if (table.cols && table.cols.some(c => c.label && c.label.trim() !== '')) {
+            rows.push(table.cols.map(c => c.label || ''));
+        }
+        (table.rows || []).forEach(r => {
+            const rowVals = (r.c || []).map(cell => {
+                if (!cell) return '';
+                if (cell.v !== null && cell.v !== undefined) return cell.v;
+                return cell.f || '';
+            });
+            rows.push(rowVals);
+        });
+        return rows;
+    }
+
+    function parseNum(val) {
+        if (typeof val === 'number') return val;
+        if (!val) return 0;
+        const cleaned = String(val).replace(/[^0-9.-]+/g, '');
+        const num = parseFloat(cleaned);
+        return isNaN(num) ? 0 : num;
+    }
+
+    function formatINR(val) {
+        const sign = val < 0 ? '-' : '';
+        return sign + '₹' + Math.abs(val).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatQty(val) {
+        return Number(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+    }
+
+    async function loadAllSheets() {
+        const sheetId = document.getElementById('sheetIdInput').value.trim();
+        if (!sheetId) return;
+
+        hideBanner();
+        setSyncStatus('', 'Syncing live tables from Google Sheets...');
+
+        const tabNames = ['Summary', 'DemandSheet', 'BOMReport', 'ProcurementList', 'PlantStock', 'DeliveryPendingPO'];
+
+        try {
+            const results = await Promise.all(tabNames.map(name => fetchGoogleSheetTab(sheetId, name)));
+            tabNames.forEach((name, idx) => {
+                state.rawSheets[name] = results[idx];
+            });
+
+            processLiveData();
+            const now = new Date().toLocaleTimeString();
+            setSyncStatus('live', `Live Synced • Updated at ${now}`);
+        } catch (err) {
+            console.error(err);
+            setSyncStatus('error', 'Live Sync Failed');
+            showBanner('error', `<strong>Unable to fetch live Google Sheet data:</strong> ${err.message}<br>
+                <em>Action required:</em> Open the Google Spreadsheet, click <strong>Share → General access → Anyone with the link (Viewer)</strong>, then click <strong>Refresh Live Data</strong>.`);
+        }
+    }
+
+    function processLiveData() {
+        // 1. Extract Company Header dynamically from Summary or ProcurementList
+        const sumRows = state.rawSheets['Summary'] || [];
+        if (sumRows.length > 1) {
+            const titleLine = sumRows.flat().find(v => String(v).includes('M/s') || String(v).includes('Pvt') || String(v).includes('Ltd'));
+            if (titleLine) {
+                const companyName = String(titleLine).split('|')[0].trim();
+                document.getElementById('companyHeader').textContent = `${companyName} — Management Min-Max & MRP Report`;
+            }
+        }
+
+        // 2. Parse ProcurementList dynamically (locate header row by "Material Code")
+        const procRows = state.rawSheets['ProcurementList'] || [];
+        let headerIdx = procRows.findIndex(r => r.some(c => String(c).trim().toLowerCase() === 'material code'));
+        if (headerIdx === -1) headerIdx = 0;
+
+        // Detect policy parameters row above header if present
+        for (let i = 0; i < headerIdx; i++) {
+            const row = procRows[i];
+            row.forEach((cell, cIdx) => {
+                const label = String(cell).toLowerCase();
+                if (label.includes('min ss')) state.minSS = parseNum(row[cIdx + 1]) || 3;
+                if (label.includes('max ss')) state.maxSS = parseNum(row[cIdx + 1]) || 6;
+            });
+        }
+        document.getElementById('minSsInput').value = state.minSS;
+        document.getElementById('maxSsInput').value = state.maxSS;
+
+        const headers = procRows[headerIdx].map(h => String(h).trim().toLowerCase());
+        const colIdx = (key) => headers.findIndex(h => h.includes(key));
+
+        const idxSl = colIdx('sl');
+        const idxCode = colIdx('material code');
+        const idxDesc = colIdx('description');
+        const idxType = colIdx('material type');
+        const idxUom = colIdx('uom');
+        const idxQtyKit = colIdx('qty per kit');
+        const idxMin = colIdx('min');
+        const idxMax = colIdx('max');
+        const idxStore = colIdx('stock @ store');
+        const idxGrn = colIdx('grn');
+        const idxScm = colIdx('scm commitment');
+        const idxPrice = colIdx('unit price');
+
+        state.mrpItems = [];
+        for (let i = headerIdx + 1; i < procRows.length; i++) {
+            const r = procRows[i];
+            const code = idxCode >= 0 ? String(r[idxCode] || '').trim() : '';
+            if (!code || code.toLowerCase() === 'total') continue;
+
+            state.mrpItems.push({
+                sl: idxSl >= 0 ? r[idxSl] : state.mrpItems.length + 1,
+                code: code,
+                desc: idxDesc >= 0 ? String(r[idxDesc] || '') : '',
+                type: idxType >= 0 ? String(r[idxType] || '') : '',
+                uom: idxUom >= 0 ? String(r[idxUom] || '') : '',
+                qtyPerKit: idxQtyKit >= 0 ? parseNum(r[idxQtyKit]) : 0,
+                sheetMin: idxMin >= 0 ? parseNum(r[idxMin]) : 0,
+                sheetMax: idxMax >= 0 ? parseNum(r[idxMax]) : 0,
+                storeStock: idxStore >= 0 ? parseNum(r[idxStore]) : 0,
+                grnStock: idxGrn >= 0 ? parseNum(r[idxGrn]) : 0,
+                scmQty: idxScm >= 0 ? parseNum(r[idxScm]) : 0,
+                unitPrice: idxPrice >= 0 ? (parseNum(r[idxPrice]) || 1) : 1
+            });
+        }
+
+        // Render raw supporting tables dynamically
+        renderGenericSheetTable('demandTable', state.rawSheets['DemandSheet'], 'Program');
+        renderGenericSheetTable('bomTable', state.rawSheets['BOMReport'], 'FG#');
+        renderGenericSheetTable('plantStockTable', state.rawSheets['PlantStock'], 'Material');
+        renderGenericSheetTable('openPoTable', state.rawSheets['DeliveryPendingPO'], 'Document Date');
+
+        recalculateDynamicMRP();
+    }
+
+    function classifyStock(stock, minVal, maxVal) {
+        if (stock < minVal) return 'Low level';
+        if (stock > maxVal) return 'Cancel';
+        if (stock <= minVal * 1.15) return 'Item to watch out';
+        return 'Optimal';
+    }
+
+    function statusBadge(status) {
+        if (status === 'Low level') return `<span class="badge badge-low">Low level</span>`;
+        if (status === 'Item to watch out') return `<span class="badge badge-watch">Item to watch out</span>`;
+        if (status === 'Cancel') return `<span class="badge badge-cancel">Cancel / Excess</span>`;
+        return `<span class="badge badge-ok">Optimal</span>`;
+    }
+
+    function recalculateDynamicMRP() {
+        const minMult = parseNum(document.getElementById('minSsInput').value) || 3;
+        const maxMult = parseNum(document.getElementById('maxSsInput').value) || 6;
+
+        let totalStoreVal = 0;
+        let totalIdealVal = 0;
+        let totalDeficitVal = 0;
+        let totalExcessVal = 0;
+        let totalScmQty = 0;
+        let totalProjQty = 0;
+
+        const preCounts = { 'Cancel': 0, 'Item to watch out': 0, 'Optimal': 0, 'Low level': 0 };
+        const postCounts = { 'Cancel': 0, 'Item to watch out': 0, 'Optimal': 0, 'Low level': 0 };
+
+        state.mrpItems.forEach(item => {
+            item.min = item.qtyPerKit * minMult;
+            item.max = item.qtyPerKit * maxMult;
+            item.postScmStock = item.storeStock + item.grnStock + item.scmQty;
+
+            item.preStatus = classifyStock(item.storeStock, item.min, item.max);
+            item.postStatus = classifyStock(item.postScmStock, item.min, item.max);
+
+            preCounts[item.preStatus] = (preCounts[item.preStatus] || 0) + 1;
+            postCounts[item.postStatus] = (postCounts[item.postStatus] || 0) + 1;
+
+            item.holdingVal = item.storeStock * item.unitPrice;
+            item.idealVal = item.max * item.unitPrice;
+            item.ssCoverage = item.qtyPerKit > 0 ? (item.storeStock / item.qtyPerKit) : 0;
+            item.excessShortVal = (item.storeStock - item.min) * item.unitPrice;
+            item.netShortPostMin = Math.min(0, item.postScmStock - item.min);
+
+            totalStoreVal += item.holdingVal;
+            totalIdealVal += item.idealVal;
+            if (item.excessShortVal < 0) totalDeficitVal += item.excessShortVal;
+            if (item.excessShortVal > 0) totalExcessVal += item.excessShortVal;
+            totalScmQty += item.scmQty;
+            totalProjQty += item.postScmStock;
+        });
+
+        // Update KPI Cards
+        document.getElementById('kpiStoreVal').textContent = formatINR(totalStoreVal);
+        document.getElementById('kpiStoreSub').textContent = `Across ${state.mrpItems.length} BOM components`;
+        document.getElementById('kpiIdealVal').textContent = formatINR(totalIdealVal);
+        document.getElementById('kpiIdealSub').textContent = `Max Target Capacity (${maxMult} Kits)`;
+        document.getElementById('kpiDeficitVal').textContent = formatINR(totalDeficitVal);
+        document.getElementById('kpiExcessVal').textContent = formatINR(totalExcessVal);
+        document.getElementById('kpiScmQty').textContent = formatQty(totalScmQty);
+        const openPoRows = (state.rawSheets['DeliveryPendingPO'] || []).filter(r => r[0] && !String(r[0]).includes('SAP') && !String(r[0]).includes('M/s') && !String(r[0]).includes('Document'));
+        document.getElementById('kpiScmSub').textContent = `Open SAP POs (${openPoRows.length} Line Items)`;
+        document.getElementById('kpiProjQty').textContent = formatQty(totalProjQty);
+
+        renderSummaryMatrix(preCounts, postCounts, state.mrpItems.length);
+        renderCharts(preCounts, postCounts);
+        renderProcurementTable();
+    }
+
+    function renderSummaryMatrix(pre, post, total) {
+        const rows = [
+            {
+                status: 'Cancel',
+                badge: statusBadge('Cancel'),
+                action: 'Cancel / hold open orders; excess inventory above MAX',
+                impact: post['Cancel'] === 0 ? 'No parts requiring cancellation post-SCM' : `${post['Cancel']} part(s) remain above MAX ceiling`
+            },
+            {
+                status: 'Item to watch out',
+                badge: statusBadge('Item to watch out'),
+                action: 'Monitor buffer; stock near MIN safety threshold',
+                impact: `${post['Item to watch out']} part(s) buffered right at Min Safety Stock`
+            },
+            {
+                status: 'Optimal',
+                badge: statusBadge('Optimal'),
+                action: 'Healthy operating range between MIN and MAX',
+                impact: `${post['Optimal']} part(s) within target safety stock band`
+            },
+            {
+                status: 'Low level',
+                badge: statusBadge('Low level'),
+                action: 'Expedite PO / trigger immediate MRP procurement',
+                impact: `${post['Low level']} part(s) still below MIN safety stock post-SCM`
+            }
+        ];
+
+        const tbody = document.querySelector('#summaryMatrixTable tbody');
+        tbody.innerHTML = rows.map(r => {
+            const preC = pre[r.status] || 0;
+            const postC = post[r.status] || 0;
+            const prePct = total ? ((preC / total) * 100).toFixed(1) + '%' : '0.0%';
+            const postPct = total ? ((postC / total) * 100).toFixed(1) + '%' : '0.0%';
+            return `<tr>
+                <td>${r.badge}</td>
+                <td class="num"><strong>${preC}</strong></td>
+                <td class="num">${prePct}</td>
+                <td>${r.action}</td>
+                <td class="num"><strong>${postC}</strong></td>
+                <td class="num">${postPct}</td>
+                <td>${r.impact}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    function renderProcurementTable() {
+        const filter = document.getElementById('statusFilter').value;
+        const query = document.getElementById('mrpSearch').value.trim().toLowerCase();
+
+        const filtered = state.mrpItems.filter(item => {
+            const matchesStatus = filter === 'ALL' || item.postStatus === filter || item.preStatus === filter;
+            const matchesText = !query || item.code.toLowerCase().includes(query) || item.desc.toLowerCase().includes(query);
+            return matchesStatus && matchesText;
+        });
+
+        const tbody = document.querySelector('#mrpTable tbody');
+        tbody.innerHTML = filtered.map(item => `
+            <tr>
+                <td>${item.sl}</td>
+                <td><strong>${item.code}</strong></td>
+                <td>${item.desc}</td>
+                <td>${item.uom}</td>
+                <td class="num">${formatQty(item.qtyPerKit)}</td>
+                <td class="num">${formatQty(item.min)}</td>
+                <td class="num">${formatQty(item.max)}</td>
+                <td class="num">${formatQty(item.storeStock)}</td>
+                <td>${statusBadge(item.preStatus)}</td>
+                <td class="num">${formatQty(item.grnStock)}</td>
+                <td class="num">${formatQty(item.scmQty)}</td>
+                <td class="num"><strong>${formatQty(item.postScmStock)}</strong></td>
+                <td>${statusBadge(item.postStatus)}</td>
+                <td class="num">${item.ssCoverage.toFixed(2)}</td>
+                <td class="num">${formatINR(item.holdingVal)}</td>
+                <td class="num" style="color: ${item.excessShortVal < 0 ? 'var(--danger)' : 'var(--success)'}; font-weight: 600;">
+                    ${formatINR(item.excessShortVal)}
+                </td>
+                <td class="num" style="color: ${item.netShortPostMin < 0 ? 'var(--danger)' : 'inherit'};">
+                    ${formatQty(item.netShortPostMin)}
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function renderGenericSheetTable(tableId, rows, firstColHeader) {
+        if (!rows || !rows.length) return;
+        let headerIdx = rows.findIndex(r => r.some(c => String(c).trim().toLowerCase() === firstColHeader.toLowerCase()));
+        if (headerIdx === -1) headerIdx = 0;
+
+        const headers = rows[headerIdx].filter(h => String(h).trim() !== '');
+        const colCount = headers.length;
+
+        const thead = document.querySelector(`#${tableId} thead`);
+        const tbody = document.querySelector(`#${tableId} tbody`);
+
+        thead.innerHTML = '<tr>' + headers.map(h => `<th>${h}</th>`).join('') + '</tr>';
+
+        const bodyRows = rows.slice(headerIdx + 1).filter(r => r.slice(0, colCount).some(c => String(c).trim() !== ''));
+        tbody.innerHTML = bodyRows.map(r => {
+            const cells = [];
+            for (let i = 0; i < colCount; i++) {
+                const val = r[i] !== undefined ? r[i] : '';
+                const isNum = typeof val === 'number';
+                cells.push(`<td class="${isNum ? 'num' : ''}">${isNum ? val.toLocaleString('en-IN') : val}</td>`);
+            }
+            return `<tr>${cells.join('')}</tr>`;
+        }).join('');
+    }
+
+    function renderCharts(preCounts, postCounts) {
+        const labels = ['Low level', 'Item to watch out', 'Optimal', 'Cancel'];
+        const preData = labels.map(l => preCounts[l] || 0);
+        const postData = labels.map(l => postCounts[l] || 0);
+
+        if (state.charts.status) state.charts.status.destroy();
+        state.charts.status = new Chart(document.getElementById('statusChart'), {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    { label: 'Before Commitment (Store Only)', data: preData, backgroundColor: '#94a3b8', borderRadius: 4 },
+                    { label: 'After Commitment (Store + GRN + SCM)', data: postData, backgroundColor: '#2563eb', borderRadius: 4 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+        });
+
+        const topItems = state.mrpItems.slice(0, 15);
+        if (state.charts.coverage) state.charts.coverage.destroy();
+        state.charts.coverage = new Chart(document.getElementById('coverageChart'), {
+            type: 'bar',
+            data: {
+                labels: topItems.map(i => i.code),
+                datasets: [
+                    { label: 'Post-SCM Stock', data: topItems.map(i => i.postScmStock), backgroundColor: '#10b981', borderRadius: 4 },
+                    { label: 'MIN Safety Stock', data: topItems.map(i => i.min), backgroundColor: '#f59e0b', borderRadius: 4 },
+                    { label: 'MAX Target', data: topItems.map(i => i.max), backgroundColor: '#cbd5e1', borderRadius: 4 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }
+
+    function exportTableCSV() {
+        if (!state.mrpItems.length) return;
+        const headers = ['Sl', 'Material Code', 'Description', 'UOM', 'Qty per Kit', 'MIN', 'MAX', 'Store Stock', 'Store Status', 'GRN Stock', 'SCM PO Qty', 'Post-SCM Stock', 'Post-SCM Status', 'Holding INR', 'Excess/Short INR', 'Net Short vs MIN'];
+        const lines = [headers.join(',')];
+        state.mrpItems.forEach(i => {
+            lines.push([
+                i.sl, `"${i.code}"`, `"${i.desc}"`, `"${i.uom}"`,
+                i.qtyPerKit, i.min, i.max, i.storeStock, `"${i.preStatus}"`,
+                i.grnStock, i.scmQty, i.postScmStock, `"${i.postStatus}"`,
+                i.holdingVal, i.excessShortVal, i.netShortPostMin
+            ].join(','));
+        });
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'Management_MinMax_MRP_Report.csv';
+        link.click();
+    }
+
+    // Auto-load live data on page open
+    window.addEventListener('DOMContentLoaded', loadAllSheets);
+</script>
+</body>
+</html>
