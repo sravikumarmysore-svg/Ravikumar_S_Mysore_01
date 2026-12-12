@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Management Min-Max & MRP Report | Discrete Manufacturing Unit</title>
+    <title>Report002 | Management Min-Max & MRP Report</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         :root {
@@ -47,7 +47,7 @@
         header {
             background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
             color: white;
-            padding: 28px 32px;
+            padding: 24px 32px;
             border-radius: 12px;
             margin-bottom: 24px;
             display: flex;
@@ -58,6 +58,30 @@
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
         }
 
+        .header-left {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .report-badge-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+
+        .report-id-pill {
+            background: var(--accent);
+            color: #fff;
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            padding: 3px 10px;
+            border-radius: 6px;
+            text-transform: uppercase;
+        }
+
         header h1 {
             font-size: 1.65rem;
             font-weight: 700;
@@ -66,15 +90,40 @@
 
         header p {
             color: #cbd5e1;
-            font-size: 0.92rem;
-            margin-top: 4px;
+            font-size: 0.94rem;
+        }
+
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            text-decoration: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            transition: background 0.15s ease;
+        }
+
+        .btn-back:hover {
+            background: rgba(255, 255, 255, 0.24);
         }
 
         .sync-badge {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            background: rgba(255, 255, 255, 0.12);
+            background: rgba(15, 23, 42, 0.55);
             padding: 8px 14px;
             border-radius: 999px;
             font-size: 0.82rem;
@@ -343,6 +392,61 @@
         .badge-cancel { background: #e0e7ff; color: #3730a3; }
         .badge-ok { background: var(--success-bg); color: #047857; }
 
+        /* Footer */
+        footer {
+            margin-top: 32px;
+            padding: 18px 24px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        footer a {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* Print Portrait Fit to 1 Page Wide */
+        @media print {
+            @page {
+                size: portrait;
+                margin: 10mm;
+            }
+            body {
+                padding: 0;
+                background: #fff;
+                zoom: 0.68;
+            }
+            .controls-bar, .tabs, .btn-back, #mrpSearch {
+                display: none !important;
+            }
+            .tab-panel {
+                display: block !important;
+            }
+            .card, header, .kpi-card {
+                box-shadow: none !important;
+                break-inside: avoid;
+            }
+            .table-wrapper {
+                overflow: visible !important;
+            }
+            table {
+                font-size: 0.72rem;
+            }
+            th, td {
+                padding: 5px 6px;
+                white-space: normal;
+            }
+        }
+
         @media (max-width: 768px) {
             .grid-2 { grid-template-columns: 1fr; }
         }
@@ -351,13 +455,21 @@
 <body>
 <div class="container">
     <header>
-        <div>
-            <h1 id="companyHeader">Discrete Manufacturing Unit — Management Min-Max & MRP Report</h1>
-            <p id="subHeader">Dynamic Live Sync from Google Sheets • Multi-Level BOM Explosion, Stock Coverage & SCM Commitments</p>
+        <div class="header-left">
+            <div class="report-badge-row">
+                <span class="report-id-pill">Report002</span>
+                <span style="font-size: 0.82rem; color: #94a3b8; font-weight: 600;">DISCRETE MANUFACTURING UNIT</span>
+            </div>
+            <h1 id="companyHeader">Loading Report Title from Spreadsheet...</h1>
+            <p id="subHeader">Syncing Subtitle & Program Scope from Spreadsheet...</p>
         </div>
-        <div class="sync-badge">
-            <span class="dot" id="syncDot"></span>
-            <span id="syncText">Connecting to Google Sheet...</span>
+        <div class="header-actions">
+            <a href="https://sravikumarmysore-svg.github.io/Ravikumar_S_Mysore_01/" class="btn-back">← Back to Main Portfolio</a>
+            <button class="btn-outline" style="color: #fff; border-color: rgba(255,255,255,0.3);" onclick="window.print()">Print Report</button>
+            <div class="sync-badge">
+                <span class="dot" id="syncDot"></span>
+                <span id="syncText">Connecting to Google Sheet...</span>
+            </div>
         </div>
     </header>
 
@@ -387,37 +499,37 @@
         </div>
     </div>
 
-    <!-- Executive KPI Cards -->
+    <!-- Executive KPI Cards (Labels & Values Synced from Summary Sheet) -->
     <div class="kpi-grid" id="kpiGrid">
         <div class="kpi-card">
-            <div class="kpi-title">Current Store Holding</div>
+            <div class="kpi-title" id="kpiTitle0">CURRENT INVENTORY HOLDING</div>
             <div class="kpi-value" id="kpiStoreVal">—</div>
-            <div class="kpi-sub" id="kpiStoreSub">Loading CW00 store stock...</div>
+            <div class="kpi-sub" id="kpiStoreSub">—</div>
         </div>
         <div class="kpi-card">
-            <div class="kpi-title">Ideal Max Inventory</div>
+            <div class="kpi-title" id="kpiTitle1">IDEAL INVENTORY TARGET</div>
             <div class="kpi-value" id="kpiIdealVal">—</div>
-            <div class="kpi-sub" id="kpiIdealSub">Target Max SS capacity</div>
+            <div class="kpi-sub" id="kpiIdealSub">—</div>
         </div>
         <div class="kpi-card">
-            <div class="kpi-title">Safety Stock Deficit</div>
+            <div class="kpi-title" id="kpiTitle2">SAFETY STOCK DEFICIT</div>
             <div class="kpi-value" style="color: var(--danger);" id="kpiDeficitVal">—</div>
-            <div class="kpi-sub">Shortage below Min SS target</div>
+            <div class="kpi-sub" id="kpiDeficitSub">—</div>
         </div>
         <div class="kpi-card">
-            <div class="kpi-title">Net Excess Holding</div>
+            <div class="kpi-title" id="kpiTitle3">NET EXCESS HOLDING</div>
             <div class="kpi-value" style="color: var(--accent);" id="kpiExcessVal">—</div>
-            <div class="kpi-sub">Value held above Min SS</div>
+            <div class="kpi-sub" id="kpiExcessSub">—</div>
         </div>
         <div class="kpi-card">
-            <div class="kpi-title">SCM In-Transit Qty</div>
+            <div class="kpi-title" id="kpiTitle4">SCM IN-TRANSIT COMMITMENT</div>
             <div class="kpi-value" id="kpiScmQty">—</div>
-            <div class="kpi-sub" id="kpiScmSub">Open SAP PO commitments</div>
+            <div class="kpi-sub" id="kpiScmSub">—</div>
         </div>
         <div class="kpi-card">
-            <div class="kpi-title">Projected Stock (Post-SCM)</div>
+            <div class="kpi-title" id="kpiTitle5">PROJECTED STOCK AFTER SCM</div>
             <div class="kpi-value" style="color: var(--success);" id="kpiProjQty">—</div>
-            <div class="kpi-sub">Store + GRN + Open POs</div>
+            <div class="kpi-sub" id="kpiProjSub">—</div>
         </div>
     </div>
 
@@ -513,7 +625,7 @@
     <div id="tab-demand" class="tab-panel">
         <div class="card">
             <div class="card-header">
-                <span class="card-title">Program Demand & Production Schedule (DemandSheet)</span>
+                <span class="card-title" id="demandCardTitle">Program Demand & Production Schedule (DemandSheet)</span>
             </div>
             <div class="table-wrapper">
                 <table id="demandTable">
@@ -525,7 +637,7 @@
 
         <div class="card">
             <div class="card-header">
-                <span class="card-title">Multi-Level Indented Bill of Materials (BOMReport)</span>
+                <span class="card-title" id="bomCardTitle">Multi-Level Indented Bill of Materials (BOMReport)</span>
             </div>
             <div class="table-wrapper">
                 <table id="bomTable">
@@ -540,7 +652,7 @@
     <div id="tab-sap" class="tab-panel">
         <div class="card">
             <div class="card-header">
-                <span class="card-title">SAP Plant Stock Across Storage Locations (PlantStock)</span>
+                <span class="card-title" id="plantStockCardTitle">SAP Plant Stock Across Storage Locations (PlantStock)</span>
             </div>
             <div class="table-wrapper">
                 <table id="plantStockTable">
@@ -552,7 +664,7 @@
 
         <div class="card">
             <div class="card-header">
-                <span class="card-title">SAP Open Purchase Orders & In-Transit Commitments (DeliveryPendingPO)</span>
+                <span class="card-title" id="openPoCardTitle">SAP Open Purchase Orders & In-Transit Commitments (DeliveryPendingPO)</span>
             </div>
             <div class="table-wrapper">
                 <table id="openPoTable">
@@ -562,15 +674,23 @@
             </div>
         </div>
     </div>
+
+    <footer>
+        Developed by <strong>Ravi Kumar S</strong> • Business Data Analyst – Production &amp; SAP PP/MM Specialist •
+        <a href="https://www.linkedin.com/in/ravi-kumar-s-97834185/" target="_blank" rel="noopener">LinkedIn</a> •
+        <a href="https://sravikumarmysore-svg.github.io/Ravikumar_S_Mysore_01/" target="_blank" rel="noopener">Portfolio</a>
+    </footer>
 </div>
 
 <script>
-    // Global state populated dynamically from Google Sheets Visualization API (JSONP - works cleanly on GitHub Pages without CORS issues)
     const state = {
         rawSheets: {},
         mrpItems: [],
         minSS: 3,
         maxSS: 6,
+        defaultMinSS: 3,
+        defaultMaxSS: 6,
+        summaryKpis: [],
         charts: {}
     };
 
@@ -599,7 +719,7 @@
         document.getElementById('statusBanner').style.display = 'none';
     }
 
-    // Fetch a single Google Sheet tab via Google Visualization JSONP (bypasses CORS on static GitHub Pages)
+    // Fetch a single Google Sheet tab via Google Visualization JSONP with headers=0 so top banner rows (Rows 1-4) are NEVER swallowed into column labels!
     function fetchGoogleSheetTab(sheetId, sheetName) {
         return new Promise((resolve, reject) => {
             const callbackName = 'gvizCb_' + sheetName.replace(/[^a-zA-Z0-9]/g, '') + '_' + Math.floor(Math.random() * 100000);
@@ -626,7 +746,8 @@
             };
 
             const encodedSheet = encodeURIComponent(sheetName);
-            script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?sheet=${encodedSheet}&tqx=responseHandler:${callbackName}`;
+            // headers=0 ensures row 1, row 2, etc. are returned verbatim in table.rows
+            script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?sheet=${encodedSheet}&headers=0&tqx=responseHandler:${callbackName}`;
             script.onerror = () => {
                 cleanup();
                 reject(new Error(`Network or permission error loading "${sheetName}". Verify Sheet sharing permissions.`));
@@ -635,12 +756,9 @@
         });
     }
 
-    // Convert gviz table structure into clean 2D array of values
+    // Convert gviz table structure into exact 2D grid preserving raw cell values and formatted strings
     function parseGvizTable(table) {
         const rows = [];
-        if (table.cols && table.cols.some(c => c.label && c.label.trim() !== '')) {
-            rows.push(table.cols.map(c => c.label || ''));
-        }
         (table.rows || []).forEach(r => {
             const rowVals = (r.c || []).map(cell => {
                 if (!cell) return '';
@@ -686,7 +804,7 @@
 
             processLiveData();
             const now = new Date().toLocaleTimeString();
-            setSyncStatus('live', `Live Synced • Updated at ${now}`);
+            setSyncStatus('live', `Report002 Live Synced • Updated at ${now}`);
         } catch (err) {
             console.error(err);
             setSyncStatus('error', 'Live Sync Failed');
@@ -695,29 +813,72 @@
         }
     }
 
-    function processLiveData() {
-        // 1. Extract Company Header dynamically from Summary or ProcurementList
+    function extractDynamicHeadersFromSummary() {
         const sumRows = state.rawSheets['Summary'] || [];
-        if (sumRows.length > 1) {
-            const titleLine = sumRows.flat().find(v => String(v).includes('M/s') || String(v).includes('Pvt') || String(v).includes('Ltd'));
-            if (titleLine) {
-                const companyName = String(titleLine).split('|')[0].trim();
-                document.getElementById('companyHeader').textContent = `${companyName} — Management Min-Max & MRP Report`;
+        const nonEmptyLines = [];
+
+        for (let r = 0; r < Math.min(sumRows.length, 10); r++) {
+            const joined = (sumRows[r] || [])
+                .map(c => String(c || '').trim())
+                .filter(Boolean);
+            // Deduplicate consecutive merged-cell repeats in the same row
+            const uniqueInRow = joined.filter((val, idx) => idx === 0 || val !== joined[idx - 1]);
+            if (uniqueInRow.length > 0) {
+                nonEmptyLines.push({ rowIdx: r, cells: uniqueInRow });
             }
         }
+
+        // Row 1 (first non-empty line): Main Report Header e.g. "MIN-MAX STOCK & MRP CALCULATION REPORT"
+        // Row 2 (second non-empty line): Organization & Subtitle e.g. "M/s ABCD Pvt Ltd | Executive MRP Dashboard & Program Inventory Health Analysis"
+        if (nonEmptyLines.length >= 1) {
+            const mainTitle = nonEmptyLines[0].cells[0];
+            document.getElementById('companyHeader').textContent = mainTitle;
+            document.title = `Report002 | ${mainTitle}`;
+        }
+        if (nonEmptyLines.length >= 2) {
+            const subTitle = nonEmptyLines[1].cells.join(' — ');
+            document.getElementById('subHeader').textContent = subTitle;
+        }
+
+        // Extract the 6 KPI blocks directly from Summary rows 4-6 (Title row, Value row, Subtitle row)
+        state.summaryKpis = [];
+        if (nonEmptyLines.length >= 5) {
+            const titleCells = nonEmptyLines[2].cells;
+            const valueCells = nonEmptyLines[3].cells;
+            const subCells = nonEmptyLines[4].cells;
+
+            for (let i = 0; i < Math.min(6, titleCells.length); i++) {
+                state.summaryKpis.push({
+                    title: titleCells[i] || '',
+                    value: valueCells[i] !== undefined ? valueCells[i] : '',
+                    sub: subCells[i] || ''
+                });
+            }
+        }
+    }
+
+    function processLiveData() {
+        // 1. Dynamically bind Dashboard Header, Subtitle & KPI Cards from Summary tab
+        extractDynamicHeadersFromSummary();
 
         // 2. Parse ProcurementList dynamically (locate header row by "Material Code")
         const procRows = state.rawSheets['ProcurementList'] || [];
         let headerIdx = procRows.findIndex(r => r.some(c => String(c).trim().toLowerCase() === 'material code'));
         if (headerIdx === -1) headerIdx = 0;
 
-        // Detect policy parameters row above header if present
+        // Detect policy parameters row above header dynamically
         for (let i = 0; i < headerIdx; i++) {
             const row = procRows[i];
             row.forEach((cell, cIdx) => {
                 const label = String(cell).toLowerCase();
-                if (label.includes('min ss')) state.minSS = parseNum(row[cIdx + 1]) || 3;
-                if (label.includes('max ss')) state.maxSS = parseNum(row[cIdx + 1]) || 6;
+                if (label.includes('min ss')) {
+                    const val = parseNum(row[cIdx + 1]);
+                    if (val > 0) { state.minSS = val; state.defaultMinSS = val; }
+                }
+                if (label.includes('max ss')) {
+                    const val = parseNum(row[cIdx + 1]);
+                    if (val > 0) { state.maxSS = val; state.defaultMaxSS = val; }
+                }
             });
         }
         document.getElementById('minSsInput').value = state.minSS;
@@ -761,11 +922,11 @@
             });
         }
 
-        // Render raw supporting tables dynamically
-        renderGenericSheetTable('demandTable', state.rawSheets['DemandSheet'], 'Program');
-        renderGenericSheetTable('bomTable', state.rawSheets['BOMReport'], 'FG#');
-        renderGenericSheetTable('plantStockTable', state.rawSheets['PlantStock'], 'Material');
-        renderGenericSheetTable('openPoTable', state.rawSheets['DeliveryPendingPO'], 'Document Date');
+        // Render raw supporting tables dynamically + update their card headers from row 1/2 of each sheet
+        renderGenericSheetTable('demandTable', 'demandCardTitle', state.rawSheets['DemandSheet'], 'Program');
+        renderGenericSheetTable('bomTable', 'bomCardTitle', state.rawSheets['BOMReport'], 'FG#');
+        renderGenericSheetTable('plantStockTable', 'plantStockCardTitle', state.rawSheets['PlantStock'], 'Material');
+        renderGenericSheetTable('openPoTable', 'openPoCardTitle', state.rawSheets['DeliveryPendingPO'], 'Document Date');
 
         recalculateDynamicMRP();
     }
@@ -785,8 +946,9 @@
     }
 
     function recalculateDynamicMRP() {
-        const minMult = parseNum(document.getElementById('minSsInput').value) || 3;
-        const maxMult = parseNum(document.getElementById('maxSsInput').value) || 6;
+        const minMult = parseNum(document.getElementById('minSsInput').value) || state.defaultMinSS;
+        const maxMult = parseNum(document.getElementById('maxSsInput').value) || state.defaultMaxSS;
+        const isDefaultPolicy = (minMult === state.defaultMinSS && maxMult === state.defaultMaxSS);
 
         let totalStoreVal = 0;
         let totalIdealVal = 0;
@@ -799,8 +961,8 @@
         const postCounts = { 'Cancel': 0, 'Item to watch out': 0, 'Optimal': 0, 'Low level': 0 };
 
         state.mrpItems.forEach(item => {
-            item.min = item.qtyPerKit * minMult;
-            item.max = item.qtyPerKit * maxMult;
+            item.min = isDefaultPolicy && item.sheetMin > 0 ? item.sheetMin : item.qtyPerKit * minMult;
+            item.max = isDefaultPolicy && item.sheetMax > 0 ? item.sheetMax : item.qtyPerKit * maxMult;
             item.postScmStock = item.storeStock + item.grnStock + item.scmQty;
 
             item.preStatus = classifyStock(item.storeStock, item.min, item.max);
@@ -823,17 +985,48 @@
             totalProjQty += item.postScmStock;
         });
 
-        // Update KPI Cards
-        document.getElementById('kpiStoreVal').textContent = formatINR(totalStoreVal);
-        document.getElementById('kpiStoreSub').textContent = `Across ${state.mrpItems.length} BOM components`;
-        document.getElementById('kpiIdealVal').textContent = formatINR(totalIdealVal);
-        document.getElementById('kpiIdealSub').textContent = `Max Target Capacity (${maxMult} Kits)`;
-        document.getElementById('kpiDeficitVal').textContent = formatINR(totalDeficitVal);
-        document.getElementById('kpiExcessVal').textContent = formatINR(totalExcessVal);
-        document.getElementById('kpiScmQty').textContent = formatQty(totalScmQty);
-        const openPoRows = (state.rawSheets['DeliveryPendingPO'] || []).filter(r => r[0] && !String(r[0]).includes('SAP') && !String(r[0]).includes('M/s') && !String(r[0]).includes('Document'));
-        document.getElementById('kpiScmSub').textContent = `Open SAP POs (${openPoRows.length} Line Items)`;
-        document.getElementById('kpiProjQty').textContent = formatQty(totalProjQty);
+        // Apply dynamic KPI titles & subtitles from Summary tab
+        const kpiTitles = ['kpiTitle0', 'kpiTitle1', 'kpiTitle2', 'kpiTitle3', 'kpiTitle4', 'kpiTitle5'];
+        kpiTitles.forEach((elId, idx) => {
+            if (state.summaryKpis[idx] && state.summaryKpis[idx].title) {
+                document.getElementById(elId).textContent = state.summaryKpis[idx].title;
+            }
+        });
+
+        // Populate KPI values & subtitles dynamically from Summary tab when at default SS policy, or dynamically recalculated when simulated
+        if (isDefaultPolicy && state.summaryKpis.length >= 6) {
+            const k = state.summaryKpis;
+            document.getElementById('kpiStoreVal').textContent = typeof k[0].value === 'number' ? formatINR(k[0].value) : k[0].value;
+            document.getElementById('kpiStoreSub').textContent = k[0].sub;
+
+            document.getElementById('kpiIdealVal').textContent = typeof k[1].value === 'number' ? formatINR(k[1].value) : k[1].value;
+            document.getElementById('kpiIdealSub').textContent = k[1].sub;
+
+            document.getElementById('kpiDeficitVal').textContent = typeof k[2].value === 'number' ? formatINR(k[2].value) : k[2].value;
+            document.getElementById('kpiDeficitSub').textContent = k[2].sub;
+
+            document.getElementById('kpiExcessVal').textContent = typeof k[3].value === 'number' ? formatINR(k[3].value) : k[3].value;
+            document.getElementById('kpiExcessSub').textContent = k[3].sub;
+
+            document.getElementById('kpiScmQty').textContent = typeof k[4].value === 'number' ? formatQty(k[4].value) : k[4].value;
+            document.getElementById('kpiScmSub').textContent = k[4].sub;
+
+            document.getElementById('kpiProjQty').textContent = typeof k[5].value === 'number' ? formatQty(k[5].value) : k[5].value;
+            document.getElementById('kpiProjSub').textContent = k[5].sub;
+        } else {
+            document.getElementById('kpiStoreVal').textContent = formatINR(totalStoreVal);
+            document.getElementById('kpiStoreSub').textContent = state.summaryKpis[0]?.sub || `Across ${state.mrpItems.length} BOM components`;
+            document.getElementById('kpiIdealVal').textContent = formatINR(totalIdealVal);
+            document.getElementById('kpiIdealSub').textContent = `Simulated Max Capacity (${maxMult} Kits)`;
+            document.getElementById('kpiDeficitVal').textContent = formatINR(totalDeficitVal);
+            document.getElementById('kpiDeficitSub').textContent = state.summaryKpis[2]?.sub || 'Shortage below Min SS target';
+            document.getElementById('kpiExcessVal').textContent = formatINR(totalExcessVal);
+            document.getElementById('kpiExcessSub').textContent = state.summaryKpis[3]?.sub || 'Holding above Min SS';
+            document.getElementById('kpiScmQty').textContent = formatQty(totalScmQty);
+            document.getElementById('kpiScmSub').textContent = state.summaryKpis[4]?.sub || 'Open SAP PO commitments';
+            document.getElementById('kpiProjQty').textContent = formatQty(totalProjQty);
+            document.getElementById('kpiProjSub').textContent = state.summaryKpis[5]?.sub || 'Store + GRN + SCM Commitments';
+        }
 
         renderSummaryMatrix(preCounts, postCounts, state.mrpItems.length);
         renderCharts(preCounts, postCounts);
@@ -924,10 +1117,22 @@
         `).join('');
     }
 
-    function renderGenericSheetTable(tableId, rows, firstColHeader) {
+    function renderGenericSheetTable(tableId, cardTitleId, rows, firstColHeader) {
         if (!rows || !rows.length) return;
         let headerIdx = rows.findIndex(r => r.some(c => String(c).trim().toLowerCase() === firstColHeader.toLowerCase()));
         if (headerIdx === -1) headerIdx = 0;
+
+        // Dynamically set the card title from the sheet's own Row 1 title if present
+        if (headerIdx > 0 && cardTitleId) {
+            const titleLines = [];
+            for (let i = 0; i < headerIdx; i++) {
+                const txt = (rows[i] || []).map(c => String(c || '').trim()).filter(Boolean)[0];
+                if (txt) titleLines.push(txt);
+            }
+            if (titleLines.length > 0) {
+                document.getElementById(cardTitleId).textContent = titleLines.join(' — ');
+            }
+        }
 
         const headers = rows[headerIdx].filter(h => String(h).trim() !== '');
         const colCount = headers.length;
@@ -1008,7 +1213,7 @@
         const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
-        link.download = 'Management_MinMax_MRP_Report.csv';
+        link.download = 'Report002_Management_MinMax_MRP.csv';
         link.click();
     }
 
