@@ -159,7 +159,7 @@
     /* Policy Governance Strip */
     .policy-bar {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
       gap: 10px;
       background: #f1f5f9;
       border: 1px solid var(--border-light);
@@ -172,8 +172,8 @@
       background: #ffffff;
       border: 1px solid var(--border-light);
       border-radius: 6px;
-      padding: 8px 12px;
-      font-size: 12.5px;
+      padding: 8px 10px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--primary-navy);
       text-align: center;
@@ -232,7 +232,7 @@
     }
 
     .kpi-value {
-      font-size: 22px;
+      font-size: 23px;
       font-weight: 800;
       color: var(--text-main);
       margin-bottom: 6px;
@@ -557,6 +557,13 @@
       return out;
     }
 
+    function isNumericLike(str) {
+      if (!str) return false;
+      const cleaned = str.trim();
+      return /^[₹$€£+-]?\s*[0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]+)?%?$/.test(cleaned) ||
+             /^[₹$€£+-]?\s*[0-9]+(?:\.[0-9]+)?%?$/.test(cleaned);
+    }
+
     function getBadgeClass(text) {
       const t = text.toLowerCase();
       if (t === 'p1' || t.includes('raise pr')) return 'badge-pr';
@@ -566,7 +573,7 @@
       return 'badge-ok';
     }
 
-    // Parse CSV fallback into gviz-compatible table structure if fetch CSV is used
+    // Parse CSV fallback into gviz-compatible table structure
     function csvToGvizTable(csvText) {
       const rows = [];
       let cur = '', inQuotes = false, row = [];
@@ -581,8 +588,10 @@
         } else if (ch === ',' && !inQuotes) {
           row.push(cur);
           cur = '';
-        } else if ((ch === '\n' || (ch === '\r' && next === '\n')) && !inQuotes) {
-          if (ch === '\r') i++;
+        } else if ((ch === '
+' || (ch === '' && next === '
+')) && !inQuotes) {
+          if (ch === '') i++;
           row.push(cur);
           rows.push(row);
           row = [];
@@ -600,7 +609,7 @@
           c: r.map(val => {
             const trimmed = val.trim();
             const num = parseFloat(trimmed.replace(/[^0-9.-]/g, ''));
-            const isNum = trimmed !== '' && !isNaN(num) && /^[₹$+-]?[0-9,.]+%?$/.test(trimmed);
+            const isNum = trimmed !== '' && !isNaN(num) && isNumericLike(trimmed);
             return { v: isNum ? num : trimmed, f: trimmed };
           })
         }))
@@ -633,7 +642,6 @@
       let actionHeaderIdx = -1;
       let materialHeaderIdx = -1;
       let materialTotalIdx = -1;
-      const kpiCards = [];
 
       rows.forEach((r, idx) => {
         const nonEmpty = rowNonEmptyCells(r);
@@ -661,49 +669,32 @@
         }
       });
 
-      // 3. Render Policy Governance Baseline Bar
+      // 3. Render Policy Governance Baseline Bar (scan baselineRowIdx and adjacent rows if wrapped)
       const policyBar = document.getElementById('policyBaselineBar');
       policyBar.innerHTML = '';
       if (baselineRowIdx !== -1) {
-        const pills = rowNonEmptyCells(rows[baselineRowIdx]);
-        pills.forEach(p => {
-          const div = document.createElement('div');
-          div.className = 'policy-pill';
-          div.textContent = p.text;
-          policyBar.appendChild(div);
-        });
-      }
-
-      // 4. Extract KPI Card Triplets (Title Row -> Value Row -> Subtitle Row)
-      for (let i = 0; i < rows.length - 2; i++) {
-        const rTitle = rows[i];
-        const rVal = rows[i + 1];
-        const rSub = rows[i + 2];
-        const titleCells = rowNonEmptyCells(rTitle);
-
-        const isKpiRow = titleCells.length >= 3 && titleCells.every(c =>
-          c.text === c.text.toUpperCase() &&
-          !c.text.includes('POLICY') &&
-          !c.text.includes('REPORT') &&
-          !c.text.includes('REGISTER') &&
-          !c.text.includes('EXPOSURE') &&
-          !c.text.includes('READINESS &') &&
-          !c.text.includes('PRIORITY') &&
-          !c.text.includes('SL NO')
-        );
-
-        if (isKpiRow) {
-          const cardsInRow = titleCells.map(tc => ({
-            title: tc.text,
-            value: cellVal(rVal, tc.idx),
-            num: rawNum(rVal, tc.idx),
-            sub: cellVal(rSub, tc.idx)
-          }));
-          kpiCards.push(cardsInRow);
-          i += 2;
+        const pillMap = new Map();
+        // Check baselineRowIdx and up to 2 rows around it in case pills sit across merged rows
+        for (let r = Math.max(0, baselineRowIdx); r <= Math.min(rows.length - 1, baselineRowIdx + 2); r++) {
+          const cells = rowNonEmptyCells(rows[r]);
+          if (cells.some(c => c.text.toUpperCase().includes('FINANCIAL') || c.text.toUpperCase().includes('HOLDING VALUE'))) break;
+          cells.forEach(c => {
+            if (!pillMap.has(c.idx) && c.text.includes(':')) {
+              pillMap.set(c.idx, c.text);
+            }
+          });
         }
+        Array.from(pillMap.entries())
+          .sort((a, b) => a[0] - b[0])
+          .forEach(([, text]) => {
+            const div = document.createElement('div');
+            div.className = 'policy-pill';
+            div.textContent = text;
+            policyBar.appendChild(div);
+          });
       }
 
+      // 4. Extract KPI Card Triplets cleanly by identifying Value Rows (rows with 3 or 4 numeric currency/kit/count cells)
       const finGrid1 = document.getElementById('financialKpiGrid1');
       const finGrid2 = document.getElementById('financialKpiGrid2');
       const opsGrid = document.getElementById('operationalKpiGrid');
@@ -723,7 +714,61 @@
         container.appendChild(el);
       }
 
-      kpiCards.forEach(group => {
+      const stopScanIdx = actionHeaderIdx !== -1 ? actionHeaderIdx : rows.length;
+      const kpiGroups = [];
+
+      for (let r = 1; r < stopScanIdx - 1; r++) {
+        // Skip rows inside the Material Control Table if it appears above KPIs
+        if (materialHeaderIdx !== -1 && r >= materialHeaderIdx && (materialTotalIdx === -1 || r <= materialTotalIdx)) {
+          continue;
+        }
+        const cells = rowNonEmptyCells(rows[r]);
+        if (cells.length !== 3 && cells.length !== 4) continue;
+
+        // A KPI value row has every non-empty cell formatted as a metric value (e.g., ₹2,041.82, 0.00 Kits, 5 SKUs, or plain number)
+        const allMetricValues = cells.every(c =>
+          isNumericLike(c.text) ||
+          /^[₹$€£]?\s*[0-9,.-]+\s*(Kits|SKUs|Units|Lines)?$/i.test(c.text)
+        );
+        if (!allMetricValues) continue;
+
+        // Look immediately above (r-1, or r-2 if blank separator) for Title row
+        let titleRow = rows[r - 1];
+        if (rowNonEmptyCells(titleRow).length === 0 && r >= 2) titleRow = rows[r - 2];
+
+        // Look immediately below (r+1, or r+2 if blank separator) for Subtitle row
+        let subRow = rows[r + 1];
+        if (rowNonEmptyCells(subRow).length === 0 && r + 2 < stopScanIdx) subRow = rows[r + 2];
+
+        const group = cells.map(vc => {
+          // Find title in titleRow at vc.idx (or nearest left merged origin)
+          let title = cellVal(titleRow, vc.idx);
+          if (!title) {
+            for (let k = vc.idx - 1; k >= 0; k--) {
+              const t = cellVal(titleRow, k);
+              if (t) { title = t; break; }
+            }
+          }
+          // Find subtitle in subRow at vc.idx (or nearest left merged origin)
+          let sub = cellVal(subRow, vc.idx);
+          if (!sub) {
+            for (let k = vc.idx - 1; k >= 0; k--) {
+              const s = cellVal(subRow, k);
+              if (s) { sub = s; break; }
+            }
+          }
+          return {
+            title: title || 'METRIC',
+            value: vc.text,
+            sub: sub || ''
+          };
+        });
+
+        kpiGroups.push(group);
+        r += 1; // Advance past subtitle row
+      }
+
+      kpiGroups.forEach(group => {
         if (group.length === 4) {
           group.forEach(c => renderCard(opsGrid, c));
         } else if (group.length === 3) {
@@ -789,7 +834,7 @@
         for (let r = materialHeaderIdx + 1; r < endIdx; r++) {
           const rowObj = rows[r];
           const slNo = cellVal(rowObj, headerCols[0].idx);
-          if (!slNo) continue;
+          if (!slNo || !/^\d+$/.test(slNo)) continue;
 
           const tr = document.createElement('tr');
           headerCols.forEach((col, i) => {
@@ -842,7 +887,7 @@
       }
     }
 
-    function markSyncSuccess(sourceLabel) {
+    function markSyncSuccess() {
       const statusEl = document.getElementById('syncStatusText');
       const syncBtn = document.getElementById('syncBtn');
       const now = new Date();
@@ -892,7 +937,7 @@
       });
     }
 
-    // Strategy 2: Fetch gviz text/CSV directly (works cleanly on HTTPS / GitHub Pages)
+    // Strategy 2: Fetch gviz JSON directly
     async function fetchViaGvizFetch() {
       const res = await fetch(`${GVIZ_BASE}?tqx=out:json&sheet=${encodeURIComponent(SHEET_NAME)}&headers=0&_=${Date.now()}`, {
         cache: 'no-store'
@@ -925,22 +970,21 @@
       if (syncBtn) syncBtn.disabled = true;
 
       try {
-        // Try default google.visualization.Query.setResponse JSONP first (works on file:// and https://)
         const table = await fetchViaDefaultGvizJsonp();
         parseAndRender(table);
-        markSyncSuccess('JSONP');
+        markSyncSuccess();
         return;
       } catch (e1) {
         try {
           const table = await fetchViaGvizFetch();
           parseAndRender(table);
-          markSyncSuccess('Fetch');
+          markSyncSuccess();
           return;
         } catch (e2) {
           try {
             const table = await fetchViaCsvFallback();
             parseAndRender(table);
-            markSyncSuccess('CSV');
+            markSyncSuccess();
             return;
           } catch (e3) {
             markSyncFailure(
