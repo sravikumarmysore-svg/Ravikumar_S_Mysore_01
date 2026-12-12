@@ -114,12 +114,6 @@
           <option value="WITH_PO">With Open PO / PR</option>
           <option value="NO_PO">Zero Open PO / Unraised</option>
         </select>
-        <select id="autoRefreshSelect" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-500" title="Auto-refresh interval from Google Sheets">
-          <option value="15000">Auto-Sync: 15s</option>
-          <option value="30000" selected>Auto-Sync: 30s</option>
-          <option value="60000">Auto-Sync: 1m</option>
-          <option value="0">Auto-Sync: Off</option>
-        </select>
         <button onclick="syncFromGoogleSheet(true)" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition shadow-sm flex items-center gap-1.5" title="Fetch latest rows from Google Sheets now">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
           Sync Now
@@ -370,7 +364,6 @@
 
     let minMaxChartInstance = null;
     let forecastChartInstance = null;
-    let refreshTimer = null;
 
     const fmt = (n, dec = 0) => Number(n || 0).toLocaleString('en-US', {
       minimumFractionDigits: dec,
@@ -393,32 +386,49 @@
     }
 
     // Dynamic Header Scanner: skips title banners & policy rows automatically to locate actual table headers
-    function gridToObjects(grid, requiredTokens) {
-      if (!Array.isArray(grid) || grid.length === 0) return { rows: [], headerIndex: -1, metaRows: [] };
+    function gridToObjects(grid, requiredTokenGroups) {
+      if (!Array.isArray(grid) || grid.length === 0) return { rows: [], headerIndex: -1, metaRows: [], headers: [] };
       let headerIdx = -1;
-      for (let i = 0; i < Math.min(grid.length, 20); i++) {
-        const rowLower = grid[i].map(c => str(c).toLowerCase());
-        const matched = requiredTokens.every(tok => rowLower.some(cell => cell.includes(tok.toLowerCase())));
+      for (let i = 0; i < Math.min(grid.length, 25); i++) {
+        const rowArr = Array.isArray(grid[i]) ? grid[i] : [];
+        const rowLower = rowArr.map(c => str(c).toLowerCase());
+        const matched = requiredTokenGroups.every(group => {
+          const tokens = Array.isArray(group) ? group : [group];
+          return tokens.some(tok => rowLower.some(cell => cell.includes(tok.toLowerCase())));
+        });
         if (matched) {
           headerIdx = i;
           break;
         }
       }
-      if (headerIdx === -1) return { rows: [], headerIndex: -1, metaRows: grid };
+      if (headerIdx === -1) return { rows: [], headerIndex: -1, metaRows: grid, headers: [] };
 
       const headers = grid[headerIdx].map(h => str(h));
       const metaRows = grid.slice(0, headerIdx);
       const rows = [];
       for (let r = headerIdx + 1; r < grid.length; r++) {
         const rowArr = grid[r];
-        if (!rowArr || rowArr.every(c => str(c) === '')) continue;
+        if (!Array.isArray(rowArr) || rowArr.every(c => str(c) === '')) continue;
         const obj = {};
         headers.forEach((h, idx) => {
           if (h) obj[h] = rowArr[idx] !== undefined ? rowArr[idx] : '';
         });
         rows.push(obj);
       }
-      return { rows, headerIndex: headerIdx, metaRows };
+      return { rows, headerIndex: headerIdx, metaRows, headers };
+    }
+
+    // Helper to read a field across possible column header variants
+    function pickField(rowObj, candidates) {
+      for (const key of candidates) {
+        if (rowObj[key] !== undefined && str(rowObj[key]) !== '') return rowObj[key];
+      }
+      const keys = Object.keys(rowObj);
+      for (const cand of candidates) {
+        const foundKey = keys.find(k => k.toLowerCase().replace(/[^a-z0-9]/g, '') === cand.toLowerCase().replace(/[^a-z0-9]/g, ''));
+        if (foundKey && str(rowObj[foundKey]) !== '') return rowObj[foundKey];
+      }
+      return '';
     }
 
     // Primary CORS-free JSONP stream from Google Sheets Visualization API
@@ -496,13 +506,13 @@
     }
 
     function parseGridsAndRebuild(grids, sourceLabel, detailMsg) {
-      const procParsed = gridToObjects(grids.proc, ['Material Code', 'Qty per Kit']);
+      const procParsed = gridToObjects(grids.proc, [['Material Code', 'Material'], ['Qty per Kit', 'Qty / Kit', 'MIN']]);
       let minKits = 3;
       let maxKits = 6;
       let detectedCompany = '';
 
-      // Dynamically extract Company Name & Policy Parameters (Min SS Kits, Max SS Kits) from top banner rows
       procParsed.metaRows.forEach(row => {
+        if (!Array.isArray(row)) return;
         row.forEach((cell, idx) => {
           const txt = str(cell);
           if (txt.includes('|') && !detectedCompany) {
@@ -529,43 +539,43 @@
       STATE.maxSSKits = maxKits;
 
       const validProducts = procParsed.rows.filter(r => {
-        const code = str(r['Material Code']);
-        const desc = str(r['Material Description']);
-        return code !== '' && desc !== '' && code.toLowerCase() !== 'total';
+        const code = str(pickField(r, ['Material Code', 'Material', 'SAP #']));
+        const desc = str(pickField(r, ['Material Description', 'Short Text', 'Object description']));
+        return code !== '' && desc !== '' && code.toLowerCase() !== 'total' && !code.toLowerCase().includes('policy');
       });
 
       // Demand_Parts
-      const demandParsed = gridToObjects(grids.demand, ['SAP Code', 'Annual Forecast']);
+      const demandParsed = gridToObjects(grids.demand, [['SAP Code', 'FG#'], ['Annual Forecast', 'Planned Kit Qty']]);
       const fgMap = {};
       STATE.fgDemand = demandParsed.rows
         .filter(r => {
-          const prog = str(r['Program']).toLowerCase();
-          const code = str(r['SAP Code']);
-          return code !== '' && prog !== 'total';
+          const prog = str(pickField(r, ['Program'])).toLowerCase();
+          const code = str(pickField(r, ['SAP Code', 'FG#']));
+          return code !== '' && prog !== 'total' && code.toLowerCase() !== 'total';
         })
         .map(r => {
-          const fgCode = str(r['SAP Code']);
-          const plannedKit = num(r['Planned Kit Qty']);
-          const annualForecast = num(r['Annual Forecast']);
+          const fgCode = str(pickField(r, ['SAP Code', 'FG#']));
+          const plannedKit = num(pickField(r, ['Planned Kit Qty']));
+          const annualForecast = num(pickField(r, ['Annual Forecast']));
           fgMap[fgCode] = {
-            program: str(r['Program']),
+            program: str(pickField(r, ['Program'])),
             fgCode,
-            partNo: str(r['Customer Part No']),
+            partNo: str(pickField(r, ['Customer Part No'])),
             plannedKit,
             annualForecast,
-            phase: str(r['FAI / PROD'])
+            phase: str(pickField(r, ['FAI / PROD', 'FAI/PROD']))
           };
           return fgMap[fgCode];
         });
 
       // BOM_Report
-      const bomParsed = gridToObjects(grids.bom, ['FG#', 'SAP #']);
+      const bomParsed = gridToObjects(grids.bom, [['FG#'], ['SAP #', 'Material']]);
       const bomAgg = {};
       bomParsed.rows.forEach(r => {
-        const fg = str(r['FG#']);
-        const sap = str(r['SAP #']);
-        const mtrlType = str(r['Mtrl Type']).toUpperCase();
-        const qtyPerFg = num(r['Qty']);
+        const fg = str(pickField(r, ['FG#']));
+        const sap = str(pickField(r, ['SAP #', 'Material']));
+        const mtrlType = str(pickField(r, ['Mtrl Type', 'Material Type'])).toUpperCase();
+        const qtyPerFg = num(pickField(r, ['Qty']));
         if (!sap || !fg || fg.toLowerCase() === 'total' || mtrlType.startsWith('FG') || mtrlType === 'SFG') return;
 
         if (!bomAgg[sap]) {
@@ -580,7 +590,7 @@
       });
 
       // Open_PO_Report
-      const poParsed = gridToObjects(grids.po, ['Purchasing Document', 'Material']);
+      const poParsed = gridToObjects(grids.po, [['Purchasing Document', 'PO #'], ['Material']]);
       const poAgg = {};
       const uniquePRs = new Set();
       const uniquePRLines = new Set();
@@ -589,24 +599,24 @@
 
       STATE.poLines = poParsed.rows
         .filter(r => {
-          const mat = str(r['Material']);
-          const docDate = str(r['Document Date']).toLowerCase();
-          return mat !== '' && docDate !== 'total';
+          const mat = str(pickField(r, ['Material', 'Material Code']));
+          const docDate = str(pickField(r, ['Document Date'])).toLowerCase();
+          return mat !== '' && docDate !== 'total' && mat.toLowerCase() !== 'total';
         })
         .map(r => {
-          const poDoc = str(r['Purchasing Document']);
-          const poItem = str(r['Item']);
-          const supplier = str(r['Supplier']);
-          const material = str(r['Material']);
-          const orderUnit = str(r['Order Unit']);
-          const orderQty = num(r['Order Quantity']);
-          const sku = str(r['Stockkeeping unit']);
-          const qtySKU = num(r['Quantity in SKU']);
-          const stillToDeliver = num(r['Still to be delivered (qty)']);
-          const prDoc = str(r['Purchase Requisition']);
-          const prItem = str(r['Item of requisition']);
-          const netPrice = num(r['Net Price']);
-          const currency = str(r['Currency']) || 'USD';
+          const poDoc = str(pickField(r, ['Purchasing Document', 'PO #']));
+          const poItem = str(pickField(r, ['Item']));
+          const supplier = str(pickField(r, ['Supplier', 'Vendor']));
+          const material = str(pickField(r, ['Material', 'Material Code']));
+          const orderUnit = str(pickField(r, ['Order Unit', 'UOM']));
+          const orderQty = num(pickField(r, ['Order Quantity', 'Order Qty']));
+          const sku = str(pickField(r, ['Stockkeeping unit', 'SKU']));
+          const qtySKU = num(pickField(r, ['Quantity in SKU', 'Qty in SKU']));
+          const stillToDeliver = num(pickField(r, ['Still to be delivered (qty)', 'Still to be delivered']));
+          const prDoc = str(pickField(r, ['Purchase Requisition', 'PR #']));
+          const prItem = str(pickField(r, ['Item of requisition', 'PR Item']));
+          const netPrice = num(pickField(r, ['Net Price']));
+          const currency = str(pickField(r, ['Currency'])) || 'USD';
           const lineValue = orderQty * netPrice;
 
           if (prDoc) uniquePRs.add(prDoc);
@@ -650,36 +660,34 @@
 
           return {
             poDoc, poItem, supplier, material,
-            shortText: str(r['Short Text']),
+            shortText: str(pickField(r, ['Short Text', 'Material Description'])),
             orderUnit, orderQty, sku, qtySKU, stillToDeliver,
             prDoc, prItem, netPrice, currency, lineValue,
-            deliveryDate: str(r['Delivery Date'])
+            deliveryDate: str(pickField(r, ['Delivery Date']))
           };
         });
 
-      // Merge & Compute Coverage for every product row in Procurement_List
       STATE.procurement = validProducts.map((r, idx) => {
-        const code = str(r['Material Code']);
-        const desc = str(r['Material Description']);
-        const mType = str(r['Material Type']);
+        const code = str(pickField(r, ['Material Code', 'Material', 'SAP #']));
+        const desc = str(pickField(r, ['Material Description', 'Short Text']));
+        const mType = str(pickField(r, ['Material Type']));
         const category = code.includes('-') ? code.split('-')[0].toUpperCase() : (mType || 'OTHER');
-        const uom = str(r['UOM']);
+        const uom = str(pickField(r, ['UOM']));
         const bomInfo = bomAgg[code] || { plannedReq: 0, forecastReq: 0, fgs: new Set() };
 
-        const qtyPerKit = num(r['Qty per Kit']) || bomInfo.plannedReq;
-        const minSS = num(r['MIN']) || (qtyPerKit * minKits);
-        const maxSS = num(r['MAX']) || (qtyPerKit * maxKits);
+        const qtyPerKit = num(pickField(r, ['Qty per Kit', 'Qty / Kit'])) || bomInfo.plannedReq;
+        const minSS = num(pickField(r, ['MIN', 'Min Target (3 Kits)'])) || (qtyPerKit * minKits);
+        const maxSS = num(pickField(r, ['MAX', 'Max Target (6 Kits)'])) || (qtyPerKit * maxKits);
         const forecast = bomInfo.forecastReq > 0 ? bomInfo.forecastReq : (qtyPerKit * 12);
 
-        const stockStore = num(r['Stock @ Store']);
-        const stockGRN = num(r['Stock @ GRN Stage']);
+        const stockStore = num(pickField(r, ['Stock @ Store', 'Current Stock']));
+        const stockGRN = num(pickField(r, ['Stock @ GRN Stage']));
         const onHandTotal = stockStore + stockGRN;
 
         const poInfo = poAgg[code];
-        const poQtySKU = poInfo ? poInfo.qtySKU : num(r['SCM Commitment Qty']);
-        const stockAfterPO = r['Stock after commitment'] !== undefined && r['Stock after commitment'] !== ''
-          ? num(r['Stock after commitment'])
-          : (onHandTotal + poQtySKU);
+        const poQtySKU = poInfo ? poInfo.qtySKU : num(pickField(r, ['SCM Commitment Qty', 'SCM PO Qty']));
+        const rawAfter = pickField(r, ['Stock after commitment', 'Stock After SCM']);
+        const stockAfterPO = str(rawAfter) !== '' ? num(rawAfter) : (onHandTotal + poQtySKU);
 
         const minCovPct = minSS > 0 ? (stockAfterPO / minSS) * 100 : 0;
         const maxCovPct = maxSS > 0 ? (stockAfterPO / maxSS) * 100 : 0;
@@ -691,7 +699,7 @@
         const excessAboveMin = Math.max(0, stockAfterPO - minSS);
         const shipsetsCovered = qtyPerKit > 0 ? (stockAfterPO / qtyPerKit) : 0;
 
-        let statusAfter = str(r['Based on Commitment status']);
+        let statusAfter = str(pickField(r, ['Based on Commitment status', 'Status After SCM']));
         if (!statusAfter) {
           if (stockAfterPO >= maxSS) statusAfter = 'Stocks OK';
           else if (stockAfterPO >= minSS) statusAfter = 'Item to watch out';
@@ -699,7 +707,7 @@
         }
 
         return {
-          slNo: num(r['Sl No']) || (idx + 1),
+          slNo: num(pickField(r, ['Sl No'])) || (idx + 1),
           code,
           desc,
           category,
@@ -781,8 +789,9 @@
         uniquePrograms: new Set(STATE.fgDemand.map(f => f.program)).size
       };
 
+      const diag = `Rows parsed -> Procurement: ${validProducts.length} (hdrRow:${procParsed.headerIndex}), Demand: ${STATE.fgDemand.length}, BOM: ${bomParsed.rows.length}, PO: ${STATE.poLines.length}`;
       STATE.sourceMode = sourceLabel;
-      STATE.sourceDetail = detailMsg;
+      STATE.sourceDetail = `${detailMsg} | ${diag}`;
       STATE.lastUpdated = new Date();
 
       populateFilterDropdowns();
@@ -1316,7 +1325,7 @@
         parseGridsAndRebuild(
           { proc: procGrid, demand: demandGrid, bom: bomGrid, po: poGrid },
           'Live Google Sheet Synced (4/4 Tabs)',
-          `Connected directly to Google Sheet (${STATE.sheetId}). Any newly added rows or policy changes auto-sync.`
+          `Connected directly to Google Sheet (${STATE.sheetId}). Click 'Sync Now' anytime to pull newly added rows or policy changes.`
         );
       } catch (err) {
         console.error('Google Sheet Sync Error:', err);
@@ -1376,22 +1385,12 @@
       toggleConfigModal();
     });
 
-    function setupAutoRefresh() {
-      if (refreshTimer) clearInterval(refreshTimer);
-      const interval = parseInt(document.getElementById('autoRefreshSelect').value, 10);
-      if (interval > 0) {
-        refreshTimer = setInterval(() => syncFromGoogleSheet(false), interval);
-      }
-    }
-
     document.getElementById('categoryFilter').addEventListener('change', renderDashboard);
     document.getElementById('statusFilter').addEventListener('change', renderDashboard);
     document.getElementById('poFilter').addEventListener('change', renderDashboard);
-    document.getElementById('autoRefreshSelect').addEventListener('change', setupAutoRefresh);
 
     window.addEventListener('DOMContentLoaded', () => {
       syncFromGoogleSheet(false);
-      setupAutoRefresh();
     });
   </script>
 </body>
