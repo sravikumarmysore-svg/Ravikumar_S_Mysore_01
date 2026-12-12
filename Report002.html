@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Report002 | Management Min-Max & MRP Executive Report</title>
+  <title>Report002 | Management Min-Max &amp; MRP Executive Report</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -328,27 +328,27 @@
       white-space: nowrap;
     }
 
-    .badge-p1, .badge-pr {
+    .badge-pr {
       background: var(--badge-pr-bg);
       color: var(--badge-pr-text);
     }
 
-    .badge-p2, .badge-grn {
+    .badge-grn {
       background: var(--badge-grn-bg);
       color: var(--badge-grn-text);
     }
 
-    .badge-p3, .badge-cancel {
+    .badge-cancel {
       background: var(--badge-cancel-bg);
       color: var(--badge-cancel-text);
     }
 
-    .badge-p4, .badge-freeze {
+    .badge-freeze {
       background: var(--badge-freeze-bg);
       color: var(--badge-freeze-text);
     }
 
-    .badge-p5, .badge-ok {
+    .badge-ok {
       background: var(--badge-ok-bg);
       color: var(--badge-ok-text);
     }
@@ -432,10 +432,10 @@
         overflow: visible;
       }
       table {
-        font-size: 9px;
+        font-size: 8.5px;
       }
       thead th, tbody td, tfoot td {
-        padding: 4px 5px;
+        padding: 4px 4px;
       }
       .kpi-card {
         padding: 8px 10px;
@@ -524,7 +524,8 @@
   <script>
     const SHEET_ID = '1u6m-2TPRKHdvtmz6oA69GDTOckcKIyLqgpF1PuG3wdU';
     const SHEET_NAME = 'Management';
-    const GVIZ_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(SHEET_NAME)}`;
+    const GVIZ_BASE = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq`;
+    const PUB_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}`;
 
     function cellVal(row, idx) {
       if (!row || !row.c || !row.c[idx]) return '';
@@ -549,7 +550,9 @@
       const out = [];
       row.c.forEach((c, idx) => {
         const text = cellVal(row, idx);
-        if (text !== '') out.push({ idx, text, num: typeof c?.v === 'number' ? c.v : null });
+        if (text !== '') {
+          out.push({ idx, text, num: typeof c?.v === 'number' ? c.v : null });
+        }
       });
       return out;
     }
@@ -563,18 +566,63 @@
       return 'badge-ok';
     }
 
+    // Parse CSV fallback into gviz-compatible table structure if fetch CSV is used
+    function csvToGvizTable(csvText) {
+      const rows = [];
+      let cur = '', inQuotes = false, row = [];
+      for (let i = 0; i < csvText.length; i++) {
+        const ch = csvText[i];
+        const next = csvText[i + 1];
+        if (ch === '"' && inQuotes && next === '"') {
+          cur += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          row.push(cur);
+          cur = '';
+        } else if ((ch === '\n' || (ch === '\r' && next === '\n')) && !inQuotes) {
+          if (ch === '\r') i++;
+          row.push(cur);
+          rows.push(row);
+          row = [];
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur !== '' || row.length > 0) {
+        row.push(cur);
+        rows.push(row);
+      }
+      return {
+        rows: rows.map(r => ({
+          c: r.map(val => {
+            const trimmed = val.trim();
+            const num = parseFloat(trimmed.replace(/[^0-9.-]/g, ''));
+            const isNum = trimmed !== '' && !isNaN(num) && /^[₹$+-]?[0-9,.]+%?$/.test(trimmed);
+            return { v: isNum ? num : trimmed, f: trimmed };
+          })
+        }))
+      };
+    }
+
     function parseAndRender(table) {
       const rows = table.rows || [];
 
       // 1. Dynamic Header Title & Subtitle from top rows of Management tab
       let mainTitle = '';
       let subTitle = '';
-      for (let i = 0; i < Math.min(6, rows.length); i++) {
+      for (let i = 0; i < Math.min(8, rows.length); i++) {
         const cells = rowNonEmptyCells(rows[i]);
-        if (cells.length > 0 && !mainTitle) {
-          mainTitle = cells[0].text;
-        } else if (cells.length > 0 && !subTitle && !cells[0].text.toUpperCase().includes('POLICY')) {
-          subTitle = cells[0].text;
+        if (cells.length > 0) {
+          const txt = cells[0].text;
+          if (txt.toUpperCase().includes('POLICY')) break;
+          if (!mainTitle) {
+            mainTitle = txt;
+          } else if (!subTitle) {
+            subTitle = txt;
+          }
         }
       }
       document.getElementById('reportMainTitle').textContent = mainTitle || 'Management Min-Max & MRP Executive Report';
@@ -585,7 +633,6 @@
       let actionHeaderIdx = -1;
       let materialHeaderIdx = -1;
       let materialTotalIdx = -1;
-
       const kpiCards = [];
 
       rows.forEach((r, idx) => {
@@ -634,14 +681,15 @@
         const rSub = rows[i + 2];
         const titleCells = rowNonEmptyCells(rTitle);
 
-        // Identify KPI card header rows (uppercase labels like CURRENT STORE HOLDING VALUE, STORE STAGE CTB READINESS)
         const isKpiRow = titleCells.length >= 3 && titleCells.every(c =>
           c.text === c.text.toUpperCase() &&
           !c.text.includes('POLICY') &&
           !c.text.includes('REPORT') &&
           !c.text.includes('REGISTER') &&
           !c.text.includes('EXPOSURE') &&
-          !c.text.includes('READINESS &')
+          !c.text.includes('READINESS &') &&
+          !c.text.includes('PRIORITY') &&
+          !c.text.includes('SL NO')
         );
 
         if (isKpiRow) {
@@ -656,7 +704,6 @@
         }
       }
 
-      // Render Financial KPI Grids & Operational KPI Grid dynamically from extracted card rows
       const finGrid1 = document.getElementById('financialKpiGrid1');
       const finGrid2 = document.getElementById('financialKpiGrid2');
       const opsGrid = document.getElementById('operationalKpiGrid');
@@ -795,46 +842,113 @@
       }
     }
 
-    function loadManagementSheet() {
+    function markSyncSuccess(sourceLabel) {
+      const statusEl = document.getElementById('syncStatusText');
+      const syncBtn = document.getElementById('syncBtn');
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      statusEl.classList.remove('error');
+      statusEl.textContent = `Live Sync Active: Connected to Google Sheet (${timeStr})`;
+      if (syncBtn) syncBtn.disabled = false;
+    }
+
+    function markSyncFailure(msg) {
+      const statusEl = document.getElementById('syncStatusText');
+      const syncBtn = document.getElementById('syncBtn');
+      statusEl.classList.add('error');
+      statusEl.textContent = msg;
+      if (syncBtn) syncBtn.disabled = false;
+    }
+
+    // Strategy 1: Standard gviz JSONP via google.visualization.Query.setResponse
+    function fetchViaDefaultGvizJsonp() {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          reject(new Error('JSONP timeout'));
+        }, 7000);
+
+        window.google = window.google || {};
+        window.google.visualization = window.google.visualization || {};
+        window.google.visualization.Query = {
+          setResponse: function(response) {
+            clearTimeout(timer);
+            script.remove();
+            if (response && response.status === 'ok' && response.table) {
+              resolve(response.table);
+            } else {
+              reject(new Error(response?.errors?.[0]?.detailed_message || 'Sheet access denied or tab missing'));
+            }
+          }
+        };
+
+        const script = document.createElement('script');
+        script.src = `${GVIZ_BASE}?sheet=${encodeURIComponent(SHEET_NAME)}&headers=0&_=${Date.now()}`;
+        script.onerror = () => {
+          clearTimeout(timer);
+          script.remove();
+          reject(new Error('Network/script load error'));
+        };
+        document.body.appendChild(script);
+      });
+    }
+
+    // Strategy 2: Fetch gviz text/CSV directly (works cleanly on HTTPS / GitHub Pages)
+    async function fetchViaGvizFetch() {
+      const res = await fetch(`${GVIZ_BASE}?tqx=out:json&sheet=${encodeURIComponent(SHEET_NAME)}&headers=0&_=${Date.now()}`, {
+        cache: 'no-store'
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      const match = text.match(/setResponse\(([\s\S]*)\);?\s*$/);
+      if (!match) throw new Error('Unexpected response format');
+      const json = JSON.parse(match[1]);
+      if (json.status !== 'ok' || !json.table) throw new Error('Invalid table payload');
+      return json.table;
+    }
+
+    // Strategy 3: CSV endpoint fallback
+    async function fetchViaCsvFallback() {
+      const res = await fetch(`${PUB_CSV_URL}&headers=0&_=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`CSV HTTP ${res.status}`);
+      const csv = await res.text();
+      if (csv.trim().startsWith('<!DOCTYPE') || csv.trim().startsWith('<html')) {
+        throw new Error('Spreadsheet is private (HTML login returned)');
+      }
+      return csvToGvizTable(csv);
+    }
+
+    async function loadManagementSheet() {
       const statusEl = document.getElementById('syncStatusText');
       const syncBtn = document.getElementById('syncBtn');
       statusEl.classList.remove('error');
       statusEl.textContent = 'Syncing Live Sheet...';
       if (syncBtn) syncBtn.disabled = true;
 
-      // JSONP callback approach works cleanly both on GitHub Pages and local file:// preview without CORS issues
-      const callbackName = 'gvizCallback_' + Date.now();
-      const script = document.createElement('script');
-
-      window[callbackName] = function(response) {
+      try {
+        // Try default google.visualization.Query.setResponse JSONP first (works on file:// and https://)
+        const table = await fetchViaDefaultGvizJsonp();
+        parseAndRender(table);
+        markSyncSuccess('JSONP');
+        return;
+      } catch (e1) {
         try {
-          if (!response || response.status !== 'ok' || !response.table) {
-            throw new Error('Invalid response from Google Sheet');
+          const table = await fetchViaGvizFetch();
+          parseAndRender(table);
+          markSyncSuccess('Fetch');
+          return;
+        } catch (e2) {
+          try {
+            const table = await fetchViaCsvFallback();
+            parseAndRender(table);
+            markSyncSuccess('CSV');
+            return;
+          } catch (e3) {
+            markSyncFailure(
+              'Sync Blocked: Open Google Sheet → Share → General Access → set to "Anyone with the link (Viewer)", then click Sync Live Sheet.'
+            );
           }
-          parseAndRender(response.table);
-          const now = new Date();
-          const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-          statusEl.textContent = `Live Sync Active: Connected to Google Sheet (${timeStr})`;
-        } catch (err) {
-          statusEl.classList.add('error');
-          statusEl.textContent = `Sync Error: ${err.message}. Ensure spreadsheet link sharing is set to "Anyone with the link can view".`;
-        } finally {
-          if (syncBtn) syncBtn.disabled = false;
-          delete window[callbackName];
-          script.remove();
         }
-      };
-
-      script.onerror = function() {
-        statusEl.classList.add('error');
-        statusEl.textContent = 'Connection Failed: Unable to reach Google Sheet. Check network or sharing permissions.';
-        if (syncBtn) syncBtn.disabled = false;
-        delete window[callbackName];
-        script.remove();
-      };
-
-      script.src = `${GVIZ_URL}&tqx=out:json;responseHandler:${callbackName}&_=${Date.now()}`;
-      document.body.appendChild(script);
+      }
     }
 
     // Initial load on page open (manual refresh via "Sync Live Sheet" button; no auto-refresh timer)
