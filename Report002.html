@@ -524,8 +524,8 @@
   <script>
     const SHEET_ID = '1u6m-2TPRKHdvtmz6oA69GDTOckcKIyLqgpF1PuG3wdU';
     const SHEET_NAME = 'Management';
-    const GVIZ_BASE = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq`;
-    const PUB_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}`;
+    const GVIZ_BASE = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq';
+    const PUB_CSV_URL = GVIZ_BASE + '?tqx=out:csv&sheet=' + encodeURIComponent(SHEET_NAME);
 
     function cellVal(row, idx) {
       if (!row || !row.c || !row.c[idx]) return '';
@@ -548,10 +548,10 @@
     function rowNonEmptyCells(row) {
       if (!row || !row.c) return [];
       const out = [];
-      row.c.forEach((c, idx) => {
+      row.c.forEach(function(c, idx) {
         const text = cellVal(row, idx);
         if (text !== '') {
-          out.push({ idx, text, num: typeof c?.v === 'number' ? c.v : null });
+          out.push({ idx: idx, text: text, num: typeof (c && c.v) === 'number' ? c.v : null });
         }
       });
       return out;
@@ -566,14 +566,13 @@
 
     function getBadgeClass(text) {
       const t = text.toLowerCase();
-      if (t === 'p1' || t.includes('raise pr')) return 'badge-pr';
-      if (t === 'p2' || t.includes('clear grn')) return 'badge-grn';
-      if (t === 'p3' || t.includes('cancel')) return 'badge-cancel';
-      if (t === 'p4' || t.includes('freeze') || t.includes('track')) return 'badge-freeze';
+      if (t === 'p1' || t.indexOf('raise pr') !== -1) return 'badge-pr';
+      if (t === 'p2' || t.indexOf('clear grn') !== -1) return 'badge-grn';
+      if (t === 'p3' || t.indexOf('cancel') !== -1) return 'badge-cancel';
+      if (t === 'p4' || t.indexOf('freeze') !== -1 || t.indexOf('track') !== -1) return 'badge-freeze';
       return 'badge-ok';
     }
 
-    // Parse CSV fallback into gviz-compatible table structure
     function csvToGvizTable(csvText) {
       const rows = [];
       let cur = '', inQuotes = false, row = [];
@@ -588,10 +587,8 @@
         } else if (ch === ',' && !inQuotes) {
           row.push(cur);
           cur = '';
-        } else if ((ch === '
-' || (ch === '' && next === '
-')) && !inQuotes) {
-          if (ch === '') i++;
+        } else if ((ch === '\n' || (ch === '\r' && next === '\n')) && !inQuotes) {
+          if (ch === '\r') i++;
           row.push(cur);
           rows.push(row);
           row = [];
@@ -605,14 +602,16 @@
         rows.push(row);
       }
       return {
-        rows: rows.map(r => ({
-          c: r.map(val => {
-            const trimmed = val.trim();
-            const num = parseFloat(trimmed.replace(/[^0-9.-]/g, ''));
-            const isNum = trimmed !== '' && !isNaN(num) && isNumericLike(trimmed);
-            return { v: isNum ? num : trimmed, f: trimmed };
-          })
-        }))
+        rows: rows.map(function(r) {
+          return {
+            c: r.map(function(val) {
+              const trimmed = val.trim();
+              const num = parseFloat(trimmed.replace(/[^0-9.-]/g, ''));
+              const isNum = trimmed !== '' && !isNaN(num) && isNumericLike(trimmed);
+              return { v: isNum ? num : trimmed, f: trimmed };
+            })
+          };
+        })
       };
     }
 
@@ -626,7 +625,7 @@
         const cells = rowNonEmptyCells(rows[i]);
         if (cells.length > 0) {
           const txt = cells[0].text;
-          if (txt.toUpperCase().includes('POLICY')) break;
+          if (txt.toUpperCase().indexOf('POLICY') !== -1) break;
           if (!mainTitle) {
             mainTitle = txt;
           } else if (!subTitle) {
@@ -643,58 +642,50 @@
       let materialHeaderIdx = -1;
       let materialTotalIdx = -1;
 
-      rows.forEach((r, idx) => {
+      rows.forEach(function(r, idx) {
         const nonEmpty = rowNonEmptyCells(r);
         if (nonEmpty.length === 0) return;
         const firstText = nonEmpty[0].text.toUpperCase();
 
-        // Policy baseline pills row (contains "Policy Min Target")
-        if (nonEmpty.some(c => c.text.toLowerCase().includes('policy min target'))) {
+        if (nonEmpty.some(function(c) { return c.text.toLowerCase().indexOf('policy min target') !== -1; })) {
           baselineRowIdx = idx;
         }
-
-        // Priority Action Register Header
-        if (firstText === 'PRIORITY' && nonEmpty.some(c => c.text.toLowerCase().includes('action category'))) {
+        if (firstText === 'PRIORITY' && nonEmpty.some(function(c) { return c.text.toLowerCase().indexOf('action category') !== -1; })) {
           actionHeaderIdx = idx;
         }
-
-        // Material Control Table Header
-        if (firstText === 'SL NO' && nonEmpty.some(c => c.text.toLowerCase().includes('material code'))) {
+        if (firstText === 'SL NO' && nonEmpty.some(function(c) { return c.text.toLowerCase().indexOf('material code') !== -1; })) {
           materialHeaderIdx = idx;
         }
-
-        // Material Control Table Bottom Total Row
-        if (materialHeaderIdx !== -1 && idx > materialHeaderIdx && (firstText.includes('TOTAL') || firstText.includes('GOVERNING'))) {
+        if (materialHeaderIdx !== -1 && idx > materialHeaderIdx && (firstText.indexOf('TOTAL') !== -1 || firstText.indexOf('GOVERNING') !== -1)) {
           materialTotalIdx = idx;
         }
       });
 
-      // 3. Render Policy Governance Baseline Bar (scan baselineRowIdx and adjacent rows if wrapped)
+      // 3. Render Policy Governance Baseline Bar
       const policyBar = document.getElementById('policyBaselineBar');
       policyBar.innerHTML = '';
       if (baselineRowIdx !== -1) {
         const pillMap = new Map();
-        // Check baselineRowIdx and up to 2 rows around it in case pills sit across merged rows
         for (let r = Math.max(0, baselineRowIdx); r <= Math.min(rows.length - 1, baselineRowIdx + 2); r++) {
           const cells = rowNonEmptyCells(rows[r]);
-          if (cells.some(c => c.text.toUpperCase().includes('FINANCIAL') || c.text.toUpperCase().includes('HOLDING VALUE'))) break;
-          cells.forEach(c => {
-            if (!pillMap.has(c.idx) && c.text.includes(':')) {
+          if (cells.some(function(c) { return c.text.toUpperCase().indexOf('FINANCIAL') !== -1 || c.text.toUpperCase().indexOf('HOLDING VALUE') !== -1; })) break;
+          cells.forEach(function(c) {
+            if (!pillMap.has(c.idx) && c.text.indexOf(':') !== -1) {
               pillMap.set(c.idx, c.text);
             }
           });
         }
         Array.from(pillMap.entries())
-          .sort((a, b) => a[0] - b[0])
-          .forEach(([, text]) => {
+          .sort(function(a, b) { return a[0] - b[0]; })
+          .forEach(function(entry) {
             const div = document.createElement('div');
             div.className = 'policy-pill';
-            div.textContent = text;
+            div.textContent = entry[1];
             policyBar.appendChild(div);
           });
       }
 
-      // 4. Extract KPI Card Triplets cleanly by identifying Value Rows (rows with 3 or 4 numeric currency/kit/count cells)
+      // 4. Extract KPI Card Triplets cleanly by identifying Metric Value Rows
       const finGrid1 = document.getElementById('financialKpiGrid1');
       const finGrid2 = document.getElementById('financialKpiGrid2');
       const opsGrid = document.getElementById('operationalKpiGrid');
@@ -703,14 +694,13 @@
       opsGrid.innerHTML = '';
 
       function renderCard(container, card) {
-        const isAlert = card.value.includes('0.00') || card.title.includes('BOTTLENECK') || card.title.includes('EXCESS');
+        const isAlert = card.value.indexOf('0.00') !== -1 || card.title.indexOf('BOTTLENECK') !== -1 || card.title.indexOf('EXCESS') !== -1;
         const el = document.createElement('div');
         el.className = 'kpi-card';
-        el.innerHTML = `
-          <div class="kpi-label">${card.title}</div>
-          <div class="kpi-value ${isAlert ? 'alert' : 'navy'}">${card.value}</div>
-          <div class="kpi-sub">${card.sub}</div>
-        `;
+        el.innerHTML =
+          '<div class="kpi-label">' + card.title + '</div>' +
+          '<div class="kpi-value ' + (isAlert ? 'alert' : 'navy') + '">' + card.value + '</div>' +
+          '<div class="kpi-sub">' + card.sub + '</div>';
         container.appendChild(el);
       }
 
@@ -718,30 +708,24 @@
       const kpiGroups = [];
 
       for (let r = 1; r < stopScanIdx - 1; r++) {
-        // Skip rows inside the Material Control Table if it appears above KPIs
         if (materialHeaderIdx !== -1 && r >= materialHeaderIdx && (materialTotalIdx === -1 || r <= materialTotalIdx)) {
           continue;
         }
         const cells = rowNonEmptyCells(rows[r]);
         if (cells.length !== 3 && cells.length !== 4) continue;
 
-        // A KPI value row has every non-empty cell formatted as a metric value (e.g., ₹2,041.82, 0.00 Kits, 5 SKUs, or plain number)
-        const allMetricValues = cells.every(c =>
-          isNumericLike(c.text) ||
-          /^[₹$€£]?\s*[0-9,.-]+\s*(Kits|SKUs|Units|Lines)?$/i.test(c.text)
-        );
+        const allMetricValues = cells.every(function(c) {
+          return isNumericLike(c.text) || /^[₹$€£]?\s*[0-9,.-]+\s*(Kits|SKUs|Units|Lines)?$/i.test(c.text);
+        });
         if (!allMetricValues) continue;
 
-        // Look immediately above (r-1, or r-2 if blank separator) for Title row
         let titleRow = rows[r - 1];
         if (rowNonEmptyCells(titleRow).length === 0 && r >= 2) titleRow = rows[r - 2];
 
-        // Look immediately below (r+1, or r+2 if blank separator) for Subtitle row
         let subRow = rows[r + 1];
         if (rowNonEmptyCells(subRow).length === 0 && r + 2 < stopScanIdx) subRow = rows[r + 2];
 
-        const group = cells.map(vc => {
-          // Find title in titleRow at vc.idx (or nearest left merged origin)
+        const group = cells.map(function(vc) {
           let title = cellVal(titleRow, vc.idx);
           if (!title) {
             for (let k = vc.idx - 1; k >= 0; k--) {
@@ -749,7 +733,6 @@
               if (t) { title = t; break; }
             }
           }
-          // Find subtitle in subRow at vc.idx (or nearest left merged origin)
           let sub = cellVal(subRow, vc.idx);
           if (!sub) {
             for (let k = vc.idx - 1; k >= 0; k--) {
@@ -765,15 +748,15 @@
         });
 
         kpiGroups.push(group);
-        r += 1; // Advance past subtitle row
+        r += 1;
       }
 
-      kpiGroups.forEach(group => {
+      kpiGroups.forEach(function(group) {
         if (group.length === 4) {
-          group.forEach(c => renderCard(opsGrid, c));
+          group.forEach(function(c) { renderCard(opsGrid, c); });
         } else if (group.length === 3) {
           const targetGrid = finGrid1.children.length === 0 ? finGrid1 : finGrid2;
-          group.forEach(c => renderCard(targetGrid, c));
+          group.forEach(function(c) { renderCard(targetGrid, c); });
         }
       });
 
@@ -787,21 +770,20 @@
           const prio = cells[0].text;
           if (!/^P\d+$/i.test(prio)) break;
 
-          const category = cells[1]?.text || '';
-          const targetMat = cells[2]?.text || '';
-          const impact = cells[3]?.text || '';
-          const decision = cells[4]?.text || '';
-          const owner = cells[5]?.text || '';
+          const category = (cells[1] && cells[1].text) || '';
+          const targetMat = (cells[2] && cells[2].text) || '';
+          const impact = (cells[3] && cells[3].text) || '';
+          const decision = (cells[4] && cells[4].text) || '';
+          const owner = (cells[5] && cells[5].text) || '';
 
           const tr = document.createElement('tr');
-          tr.innerHTML = `
-            <td class="center"><span class="badge ${getBadgeClass(prio)}">${prio}</span></td>
-            <td><strong>${category}</strong></td>
-            <td><strong>${targetMat}</strong></td>
-            <td>${impact}</td>
-            <td>${decision}</td>
-            <td>${owner}</td>
-          `;
+          tr.innerHTML =
+            '<td class="center"><span class="badge ' + getBadgeClass(prio) + '">' + prio + '</span></td>' +
+            '<td><strong>' + category + '</strong></td>' +
+            '<td><strong>' + targetMat + '</strong></td>' +
+            '<td>' + impact + '</td>' +
+            '<td>' + decision + '</td>' +
+            '<td>' + owner + '</td>';
           actionBody.appendChild(tr);
         }
       }
@@ -818,13 +800,13 @@
         const headerCols = rowNonEmptyCells(rows[materialHeaderIdx]);
         const numericColTitles = ['qty', 'min', 'max', 'stock', 'po', 'ctb', 'value', 'excess', 'shortfall', 'order'];
 
-        headerCols.forEach((col, i) => {
+        headerCols.forEach(function(col, i) {
           const th = document.createElement('th');
           th.textContent = col.text;
           const lower = col.text.toLowerCase();
-          if (i === 0 || lower === 'uom' || lower.includes('signal')) {
+          if (i === 0 || lower === 'uom' || lower.indexOf('signal') !== -1) {
             th.className = 'center';
-          } else if (numericColTitles.some(k => lower.includes(k))) {
+          } else if (numericColTitles.some(function(k) { return lower.indexOf(k) !== -1; })) {
             th.className = 'num';
           }
           matHeadRow.appendChild(th);
@@ -837,7 +819,7 @@
           if (!slNo || !/^\d+$/.test(slNo)) continue;
 
           const tr = document.createElement('tr');
-          headerCols.forEach((col, i) => {
+          headerCols.forEach(function(col, i) {
             const td = document.createElement('td');
             const val = cellVal(rowObj, col.idx);
             const num = rawNum(rowObj, col.idx);
@@ -846,37 +828,36 @@
             if (i === 0 || lower === 'uom') {
               td.className = 'center';
               td.textContent = val;
-            } else if (lower.includes('signal')) {
+            } else if (lower.indexOf('signal') !== -1) {
               td.className = 'center';
-              td.innerHTML = `<span class="badge ${getBadgeClass(val)}">${val}</span>`;
-            } else if (lower.includes('order') && lower.includes('cancel')) {
+              td.innerHTML = '<span class="badge ' + getBadgeClass(val) + '">' + val + '</span>';
+            } else if (lower.indexOf('order') !== -1 && lower.indexOf('cancel') !== -1) {
               td.className = 'num ' + (num > 0 ? 'qty-pos' : num < 0 ? 'qty-neg' : '');
               td.textContent = val;
-            } else if (lower.includes('excess') || lower.includes('shortfall')) {
+            } else if (lower.indexOf('excess') !== -1 || lower.indexOf('shortfall') !== -1) {
               td.className = 'num ' + (num < 0 ? 'val-neg' : num > 0 ? 'val-pos' : '');
               td.textContent = val;
-            } else if (numericColTitles.some(k => lower.includes(k))) {
+            } else if (numericColTitles.some(function(k) { return lower.indexOf(k) !== -1; })) {
               td.className = 'num';
               td.textContent = val;
             } else {
-              td.innerHTML = i === 1 ? `<strong>${val}</strong>` : val;
+              td.innerHTML = i === 1 ? '<strong>' + val + '</strong>' : val;
             }
             tr.appendChild(td);
           });
           matBody.appendChild(tr);
         }
 
-        // Render Bottom Summary / Governing Row
         if (materialTotalIdx !== -1) {
           const totRow = rows[materialTotalIdx];
           const trFoot = document.createElement('tr');
-          headerCols.forEach((col, i) => {
+          headerCols.forEach(function(col, i) {
             const td = document.createElement('td');
             const val = cellVal(totRow, col.idx);
             const lower = col.text.toLowerCase();
-            if (i === 0 || lower === 'uom' || lower.includes('signal')) {
+            if (i === 0 || lower === 'uom' || lower.indexOf('signal') !== -1) {
               td.className = 'center';
-            } else if (numericColTitles.some(k => lower.includes(k))) {
+            } else if (numericColTitles.some(function(k) { return lower.indexOf(k) !== -1; })) {
               td.className = 'num';
             }
             td.textContent = val;
@@ -893,7 +874,7 @@
       const now = new Date();
       const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       statusEl.classList.remove('error');
-      statusEl.textContent = `Live Sync Active: Connected to Google Sheet (${timeStr})`;
+      statusEl.textContent = 'Live Sync Active: Connected to Google Sheet (' + timeStr + ')';
       if (syncBtn) syncBtn.disabled = false;
     }
 
@@ -905,10 +886,9 @@
       if (syncBtn) syncBtn.disabled = false;
     }
 
-    // Strategy 1: Standard gviz JSONP via google.visualization.Query.setResponse
     function fetchViaDefaultGvizJsonp() {
-      return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => {
+      return new Promise(function(resolve, reject) {
+        const timer = setTimeout(function() {
           reject(new Error('JSONP timeout'));
         }, 7000);
 
@@ -921,14 +901,15 @@
             if (response && response.status === 'ok' && response.table) {
               resolve(response.table);
             } else {
-              reject(new Error(response?.errors?.[0]?.detailed_message || 'Sheet access denied or tab missing'));
+              const errMsg = (response && response.errors && response.errors[0] && response.errors[0].detailed_message) || 'Sheet access denied or tab missing';
+              reject(new Error(errMsg));
             }
           }
         };
 
         const script = document.createElement('script');
-        script.src = `${GVIZ_BASE}?sheet=${encodeURIComponent(SHEET_NAME)}&headers=0&_=${Date.now()}`;
-        script.onerror = () => {
+        script.src = GVIZ_BASE + '?sheet=' + encodeURIComponent(SHEET_NAME) + '&headers=0&_=' + Date.now();
+        script.onerror = function() {
           clearTimeout(timer);
           script.remove();
           reject(new Error('Network/script load error'));
@@ -937,12 +918,11 @@
       });
     }
 
-    // Strategy 2: Fetch gviz JSON directly
     async function fetchViaGvizFetch() {
-      const res = await fetch(`${GVIZ_BASE}?tqx=out:json&sheet=${encodeURIComponent(SHEET_NAME)}&headers=0&_=${Date.now()}`, {
+      const res = await fetch(GVIZ_BASE + '?tqx=out:json&sheet=' + encodeURIComponent(SHEET_NAME) + '&headers=0&_=' + Date.now(), {
         cache: 'no-store'
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       const text = await res.text();
       const match = text.match(/setResponse\(([\s\S]*)\);?\s*$/);
       if (!match) throw new Error('Unexpected response format');
@@ -951,12 +931,11 @@
       return json.table;
     }
 
-    // Strategy 3: CSV endpoint fallback
     async function fetchViaCsvFallback() {
-      const res = await fetch(`${PUB_CSV_URL}&headers=0&_=${Date.now()}`, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`CSV HTTP ${res.status}`);
+      const res = await fetch(PUB_CSV_URL + '&headers=0&_=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('CSV HTTP ' + res.status);
       const csv = await res.text();
-      if (csv.trim().startsWith('<!DOCTYPE') || csv.trim().startsWith('<html')) {
+      if (csv.trim().indexOf('<!DOCTYPE') === 0 || csv.trim().indexOf('<html') === 0) {
         throw new Error('Spreadsheet is private (HTML login returned)');
       }
       return csvToGvizTable(csv);
@@ -995,7 +974,6 @@
       }
     }
 
-    // Initial load on page open (manual refresh via "Sync Live Sheet" button; no auto-refresh timer)
     window.addEventListener('DOMContentLoaded', loadManagementSheet);
   </script>
 </body>
