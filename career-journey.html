@@ -3,18 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Career Journey — Horizontal Zigzag | Ravi Kumar S</title>
+<title>Career Journey — Executive Roadmap | Ravi Kumar S</title>
 <style>
   :root {
-    --navy: #10263d;
-    --blue: #176b87;
-    --accent: #83bacb;
+    --navy: #0f2537;
+    --navy-dark: #0a1926;
     --teal: #0d9488;
-    --ink: #1d2935;
-    --muted: #5d6b78;
-    --paper: #f4f7fa;
-    --line: #dce4eb;
+    --teal-dark: #0f766e;
+    --teal-soft: #e6f7f5;
+    --blue: #166580;
+    --slate: #52687a;
+    --indigo: #2c3e6b;
+    --ink: #1a2836;
+    --muted: #5a6a78;
+    --paper: #eef2f6;
     --white: #ffffff;
+    --line: #d8e1e8;
+    --pill-bg: #f3f6f9;
   }
 
   * {
@@ -26,262 +31,511 @@
     min-height: 100vh;
     background: var(--paper);
     color: var(--ink);
-    font: 15px/1.45 Inter, "Segoe UI", Arial, sans-serif;
+    font: 14px/1.45 Inter, "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 16px 20px;
+    padding: 20px;
   }
 
-  .zz-board {
+  .board {
     width: 100%;
-    max-width: 1280px;
+    max-width: 1320px;
     background: var(--white);
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 22px 24px 26px;
-    box-shadow: 0 12px 32px rgba(16, 38, 61, 0.07);
+    border: 1px solid #cfd9e2;
+    border-radius: 20px;
+    padding: 24px 30px 28px;
+    box-shadow: 0 16px 36px rgba(15, 37, 55, 0.08);
   }
 
-  .zz-head {
+  /* Header Section */
+  .board-head {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
+    gap: 16px;
     flex-wrap: wrap;
-    margin-bottom: 16px;
-    padding-bottom: 12px;
+    padding-bottom: 18px;
     border-bottom: 1px solid var(--line);
   }
 
-  .zz-eyebrow {
-    font-size: 0.72rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--blue);
+  .identity-group {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .monogram {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--teal) 0%, var(--blue) 55%, var(--navy) 100%);
+    color: var(--white);
+    font-size: 1.15rem;
     font-weight: 700;
+    letter-spacing: 0.03em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 0 3px var(--white), 0 0 0 5px #8fb5c7;
+    flex-shrink: 0;
   }
 
-  .zz-head h1 {
-    margin: 2px 0 0;
-    font-size: clamp(1.25rem, 2vw, 1.65rem);
+  .eyebrow {
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #364b5e;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .title-row h1 {
+    margin: 0;
+    font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+    font-weight: 800;
     color: var(--navy);
+    letter-spacing: -0.01em;
   }
 
-  .zz-btn {
+  .meta-pill {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #3e5264;
+    background: var(--pill-bg);
     border: 1px solid var(--line);
-    background: #f0f6f9;
-    color: var(--navy);
+    padding: 3px 11px;
+    border-radius: 999px;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font: inherit;
     font-size: 0.82rem;
-    font-weight: 700;
-    padding: 7px 13px;
-    border-radius: 8px;
+    font-weight: 600;
+    padding: 8px 15px;
+    border-radius: 9px;
     cursor: pointer;
     text-decoration: none;
     transition: all 0.2s ease;
   }
 
-  .zz-btn:hover {
-    background: var(--navy);
-    color: var(--white);
-    border-color: var(--navy);
+  .btn-secondary {
+    background: #f4f7fa;
+    color: var(--navy);
+    border: 1px solid #cbd6e0;
   }
 
-  /* 5-Column Fit-Page Zigzag Grid */
-  .zz-grid {
+  .btn-secondary:hover {
+    background: #e7eef4;
+    border-color: #b5c4d2;
+  }
+
+  .btn-primary {
+    background: var(--navy);
+    color: var(--white);
+    border: 1px solid var(--navy);
+  }
+
+  .btn-primary:hover {
+    background: #183854;
+  }
+
+  /* Highlights Bar */
+  .highlights-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 14px 0 26px;
+  }
+
+  .highlight-pills {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .h-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: #f7f9fb;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 5px 13px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .h-pill svg {
+    width: 14px;
+    height: 14px;
+    color: var(--blue);
+    flex-shrink: 0;
+  }
+
+  .portfolio-badge {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #465a6b;
+    background: #f4f7fa;
+    border: 1px solid var(--line);
+    padding: 5px 13px;
+    border-radius: 999px;
+  }
+
+  /* Zigzag Timeline Track */
+  .timeline-wrapper {
+    position: relative;
+    padding: 10px 0 6px;
+  }
+
+  .timeline-grid {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 14px;
+    grid-template-columns: 74px repeat(5, minmax(0, 1fr)) 94px;
+    gap: 10px;
     align-items: stretch;
   }
 
-  /* Central Spine */
-  .zz-spine {
+  /* Central Horizontal Spine */
+  .spine-line {
     position: absolute;
-    left: 5%;
-    right: 5%;
+    left: 36px;
+    right: 46px;
     top: 50%;
-    height: 3px;
+    height: 4px;
     transform: translateY(-50%);
-    background: linear-gradient(90deg, var(--teal), var(--blue) 45%, var(--accent));
+    background: linear-gradient(90deg, var(--teal) 0%, var(--blue) 42%, var(--indigo) 78%, #b8c4d0 78%, #b8c4d0 100%);
     border-radius: 99px;
     z-index: 1;
   }
 
-  .zz-col {
+  /* End Tags (PRESENT / EARLY CAREER) */
+  .end-marker {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .end-badge {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 5px 10px;
+    border-radius: 7px;
+    white-space: nowrap;
+  }
+
+  .end-badge.present {
+    background: var(--teal-soft);
+    color: var(--teal-dark);
+    border: 1.5px solid var(--teal);
+  }
+
+  .end-badge.early {
+    background: #f1f4f8;
+    color: #495a69;
+    border: 1.5px solid #c2cdd8;
+  }
+
+  /* Milestone Columns */
+  .m-col {
     position: relative;
     z-index: 2;
     display: grid;
-    grid-template-rows: 1fr 32px 1fr;
+    grid-template-rows: 1fr 34px 1fr;
     align-items: center;
-    min-height: 310px;
+    min-height: 360px;
   }
 
-  /* Gentle Continuous Wave Motion */
-  .zz-col.top .zz-card {
-    grid-row: 1;
-    align-self: end;
-    margin-bottom: 10px;
-    border-bottom: 3px solid var(--blue);
-    animation: floatTop 4s ease-in-out infinite;
-  }
-
-  .zz-col.bottom .zz-card {
-    grid-row: 3;
-    align-self: start;
-    margin-top: 10px;
-    border-top: 3px solid var(--accent);
-    animation: floatBottom 4s ease-in-out infinite;
-  }
-
-  .zz-col:nth-of-type(3) .zz-card { animation-delay: 0.3s; }
-  .zz-col:nth-of-type(4) .zz-card { animation-delay: 0.6s; }
-  .zz-col:nth-of-type(5) .zz-card { animation-delay: 0.9s; }
-  .zz-col:nth-of-type(6) .zz-card { animation-delay: 1.2s; }
-
-  @keyframes floatTop {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-5px); }
-  }
-
-  @keyframes floatBottom {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(5px); }
-  }
-
-  .zz-col:hover .zz-card {
-    animation-play-state: paused;
-    box-shadow: 0 12px 24px rgba(16, 38, 61, 0.12);
-    border-color: var(--blue);
-  }
-
-  .zz-node {
+  /* Node Dots */
+  .m-node {
     grid-row: 2;
     justify-self: center;
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
     background: var(--blue);
-    border: 3px solid var(--white);
-    box-shadow: 0 0 0 2px var(--blue);
-    transition: transform 0.25s ease;
+    border: 3.5px solid var(--white);
+    box-shadow: 0 0 0 2.5px var(--blue);
+    transition: transform 0.2s ease;
   }
 
-  .zz-col.is-current .zz-node {
+  .m-col.c-teal .m-node {
     background: var(--teal);
-    box-shadow: 0 0 0 2px var(--teal);
+    box-shadow: 0 0 0 2.5px var(--teal);
   }
 
-  .zz-col:hover .zz-node {
-    transform: scale(1.25);
+  .m-col.c-slate .m-node {
+    background: var(--slate);
+    box-shadow: 0 0 0 2.5px var(--slate);
   }
 
-  .zz-card {
+  .m-col.c-indigo .m-node {
+    background: var(--indigo);
+    box-shadow: 0 0 0 2.5px var(--indigo);
+  }
+
+  .m-col:hover .m-node {
+    transform: scale(1.2);
+  }
+
+  /* Cards */
+  .m-card {
     position: relative;
-    background: #f8fbfd;
-    border: 1px solid var(--line);
-    border-radius: 11px;
-    padding: 12px 14px;
-    box-shadow: 0 4px 12px rgba(16, 38, 61, 0.04);
-    transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    background: var(--white);
+    border: 1px solid #d4dee7;
+    border-radius: 12px;
+    padding: 13px 14px 14px;
+    box-shadow: 0 6px 18px rgba(15, 37, 55, 0.06);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
 
-  .zz-col.top .zz-card::after {
+  .m-col:hover .m-card {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(15, 37, 55, 0.11);
+  }
+
+  /* Top vs Bottom Positioning */
+  .m-col.top .m-card {
+    grid-row: 1;
+    align-self: end;
+    margin-bottom: 12px;
+  }
+
+  .m-col.bottom .m-card {
+    grid-row: 3;
+    align-self: start;
+    margin-top: 12px;
+  }
+
+  /* Vertical Stems */
+  .m-col.top .m-card::after {
     content: "";
     position: absolute;
     left: 50%;
-    bottom: -18px;
-    width: 2px;
-    height: 15px;
+    bottom: -21px;
+    width: 2.5px;
+    height: 20px;
+    background: var(--slate);
+    transform: translateX(-50%);
+  }
+
+  .m-col.c-teal.top .m-card::after {
+    background: var(--teal);
+  }
+
+  .m-col.c-indigo.top .m-card::after {
+    background: var(--indigo);
+  }
+
+  .m-col.bottom .m-card::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -21px;
+    width: 2.5px;
+    height: 20px;
     background: var(--blue);
     transform: translateX(-50%);
   }
 
-  .zz-col.bottom .zz-card::before {
-    content: "";
+  /* Card Top Accents & Active Highlight */
+  .m-col.c-teal .m-card {
+    border: 2px solid var(--teal);
+    background: #fbfffe;
+    padding-top: 16px;
+  }
+
+  .m-col.c-blue .m-card {
+    border-top: 4.5px solid var(--blue);
+  }
+
+  .m-col.c-slate .m-card {
+    border-top: 4.5px solid var(--slate);
+  }
+
+  .m-col.c-indigo .m-card {
+    border-top: 4.5px solid var(--indigo);
+  }
+
+  .current-pill {
     position: absolute;
-    left: 50%;
-    top: -18px;
-    width: 2px;
-    height: 15px;
-    background: var(--accent);
-    transform: translateX(-50%);
+    top: -11px;
+    left: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--teal);
+    color: var(--white);
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    padding: 3px 9px;
+    border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(13, 148, 136, 0.3);
   }
 
-  .zz-col.is-current .zz-card {
-    border-bottom-color: var(--teal);
-    background: #f2fbf9;
+  .current-pill .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--white);
   }
 
-  .zz-date {
-    display: inline-block;
-    font-size: 0.72rem;
-    font-weight: 700;
-    color: var(--blue);
-    background: #e6f1f6;
-    padding: 2px 7px;
-    border-radius: 5px;
-    margin-bottom: 6px;
-  }
-
-  .zz-col.is-current .zz-date {
-    background: #dcf5f1;
-    color: #0f766e;
-  }
-
-  .zz-company {
-    margin: 0 0 4px;
-    font-size: 0.92rem;
-    font-weight: 700;
-    color: var(--navy);
-    line-height: 1.28;
-  }
-
-  .zz-role {
-    margin: 0;
-    font-size: 0.8rem;
+  /* Card Internal Content */
+  .card-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 0.74rem;
     font-weight: 600;
-    color: #344250;
+    color: #2f4354;
+    margin-bottom: 9px;
+  }
+
+  .card-meta svg {
+    width: 13px;
+    height: 13px;
+    color: var(--blue);
+    flex-shrink: 0;
+  }
+
+  .m-col.c-teal .card-meta svg {
+    color: var(--teal);
+  }
+
+  .m-col.c-indigo .card-meta svg {
+    color: var(--indigo);
+  }
+
+  .card-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .role-icon {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--blue);
+  }
+
+  .m-col.c-indigo .role-icon {
+    color: var(--indigo);
+  }
+
+  .company-name {
+    margin: 0 0 2px;
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--navy);
+    line-height: 1.25;
+  }
+
+  .role-title {
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #2b3b49;
     line-height: 1.32;
   }
 
-  /* Responsive Screen Breakpoint ONLY (Not Print) */
-  @media screen and (max-width: 980px) {
-    body {
-      display: block;
-    }
-    .zz-grid {
+  .role-sub {
+    margin: 3px 0 0;
+    font-size: 0.71rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .skill-tags {
+    display: inline-block;
+    width: 100%;
+    background: #f3f6f9;
+    border: 1px solid #e3eaf0;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #36495a;
+    line-height: 1.35;
+  }
+
+  /* Footer Caption */
+  .board-footer {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 0.74rem;
+    color: #546677;
+    font-weight: 500;
+  }
+
+  /* Responsive Breakpoint */
+  @media screen and (max-width: 1120px) {
+    .timeline-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
     }
-    .zz-spine, .zz-node, .zz-card::before, .zz-card::after {
+    .spine-line,
+    .end-marker,
+    .m-node,
+    .m-card::before,
+    .m-card::after {
       display: none;
     }
-    .zz-col {
+    .m-col {
       display: block;
       min-height: auto;
     }
-    .zz-col.top .zz-card, .zz-col.bottom .zz-card {
+    .m-col.top .m-card,
+    .m-col.bottom .m-card {
       margin: 0;
       height: 100%;
-      animation: none;
     }
   }
 
-  @media screen and (max-width: 560px) {
-    .zz-grid {
+  @media screen and (max-width: 640px) {
+    .timeline-grid {
       grid-template-columns: 1fr;
     }
+    .board {
+      padding: 18px;
+    }
   }
 
-  /* ===========================================================
-     PRINT PREVIEW: 5-COLUMN FULL FIT WITH ASYMMETRIC SHIFTING
-     =========================================================== */
+  /* Print Optimization */
   @media print {
     @page {
       size: A4 landscape;
-      margin: 0.12in;
+      margin: 0.25in;
     }
 
     * {
@@ -292,255 +546,244 @@
     body {
       background: #fff !important;
       padding: 0 !important;
-      margin: 0 !important;
-      min-height: auto !important;
       display: block !important;
     }
 
-    .zz-board {
-      width: 100% !important;
+    .board {
       max-width: 100% !important;
       box-shadow: none !important;
-      border: 1px solid #999 !important;
-      padding: 10px 12px 12px !important;
-      overflow: hidden !important;
+      border: 1px solid #b8c5d0 !important;
+      padding: 14px 18px 16px !important;
     }
 
-    .zz-head {
-      margin-bottom: 10px !important;
-      padding-bottom: 8px !important;
-    }
-
-    .zz-btn {
+    .actions {
       display: none !important;
     }
 
-    /* 5-column Zigzag kept strictly inside board width */
-    .zz-grid {
+    .highlights-bar {
+      padding: 10px 0 16px !important;
+    }
+
+    .timeline-grid {
       display: grid !important;
-      grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+      grid-template-columns: 64px repeat(5, minmax(0, 1fr)) 82px !important;
       gap: 6px !important;
-      width: 100% !important;
     }
 
-    .zz-col {
+    .m-col {
       display: grid !important;
-      grid-template-rows: 1fr 24px 1fr !important;
-      min-height: 185px !important;
-      overflow: visible !important;
+      grid-template-rows: 1fr 28px 1fr !important;
+      min-height: 290px !important;
     }
 
-    /* Central Spine with border fallback */
-    .zz-spine {
+    .spine-line {
       display: block !important;
-      left: 6% !important;
-      right: 6% !important;
-      top: 50% !important;
-      height: 0 !important;
-      border-top: 3px solid #176b87 !important;
-      background: none !important;
-      transform: translateY(-50%) !important;
+      left: 32px !important;
+      right: 40px !important;
     }
 
-    /* Dots centered in each column */
-    .zz-node {
-      display: block !important;
-      grid-row: 2 !important;
-      justify-self: center !important;
-      width: 14px !important;
-      height: 14px !important;
-      border-radius: 50% !important;
-      border: 7px solid #176b87 !important;
-      outline: 2px solid #10263d !important;
-      background: #176b87 !important;
+    .end-marker,
+    .m-node {
+      display: flex !important;
+    }
+
+    .m-card {
+      padding: 9px 10px !important;
       box-shadow: none !important;
     }
 
-    .zz-col.is-current .zz-node {
-      border-color: #0d9488 !important;
-      background: #0d9488 !important;
+    .company-name {
+      font-size: 8pt !important;
     }
 
-    /* Base card styling */
-    .zz-card {
-      animation: none !important;
-      transform: none !important;
-      box-shadow: none !important;
-      padding: 7px 9px !important;
-      border: 1px solid #8faec0 !important;
-      background: #f8fbfd !important;
-      width: auto !important;
-      z-index: 3 !important;
-    }
-
-    .zz-col.top .zz-card {
-      grid-row: 1 !important;
-      align-self: end !important;
-      margin-bottom: 6px !important;
-      border-bottom: 3px solid #176b87 !important;
-    }
-
-    .zz-col.bottom .zz-card {
-      grid-row: 3 !important;
-      align-self: start !important;
-      margin-top: 6px !important;
-      border-top: 3px solid #176b87 !important;
-    }
-
-    /* Asymmetric inward shift across 5 columns */
-    /* Col 1 (Skanda - Top Left): pinned flush left, expanded inward */
-    .zz-col:nth-of-type(2) .zz-card {
-      margin-left: 0 !important;
-      margin-right: -28% !important;
-    }
-    .zz-col:nth-of-type(2) .zz-card::after {
-      left: 39% !important;
-    }
-
-    /* Col 2 (Rangsons - Bottom): shifted right toward center */
-    .zz-col:nth-of-type(3) .zz-card {
-      margin-left: -8% !important;
-      margin-right: -20% !important;
-    }
-    .zz-col:nth-of-type(3) .zz-card::before {
-      left: 45% !important;
-    }
-
-    /* Col 3 (Ruchi Soya - Top Center): centered symmetrically */
-    .zz-col:nth-of-type(4) .zz-card {
-      margin-left: -14% !important;
-      margin-right: -14% !important;
-    }
-    .zz-col:nth-of-type(4) .zz-card::after {
-      left: 50% !important;
-    }
-
-    /* Col 4 (Shiva Parvathi - Bottom): shifted left toward center */
-    .zz-col:nth-of-type(5) .zz-card {
-      margin-left: -20% !important;
-      margin-right: -8% !important;
-    }
-    .zz-col:nth-of-type(5) .zz-card::before {
-      left: 55% !important;
-    }
-
-    /* Col 5 (Rane - Top Right): pinned flush right, expanded inward */
-    .zz-col:nth-of-type(6) .zz-card {
-      margin-left: -28% !important;
-      margin-right: 0 !important;
-    }
-    .zz-col:nth-of-type(6) .zz-card::after {
-      left: 61% !important;
-    }
-
-    /* Vertical connector stems */
-    .zz-col.top .zz-card::after {
-      display: block !important;
-      content: "" !important;
-      position: absolute !important;
-      bottom: -14px !important;
-      width: 0 !important;
-      height: 12px !important;
-      border-left: 2px solid #176b87 !important;
-      transform: translateX(-50%) !important;
-    }
-
-    .zz-col.bottom .zz-card::before {
-      display: block !important;
-      content: "" !important;
-      position: absolute !important;
-      top: -14px !important;
-      width: 0 !important;
-      height: 12px !important;
-      border-left: 2px solid #176b87 !important;
-      transform: translateX(-50%) !important;
-    }
-
-    .zz-date {
-      display: block !important;
+    .role-title {
       font-size: 7pt !important;
-      padding: 1px 6px !important;
-      margin-bottom: 4px !important;
-      border: 1px solid #b8d3e0 !important;
-      white-space: nowrap !important;
     }
 
-    .zz-company {
-      font-size: 8.5pt !important;
-      margin-bottom: 2px !important;
-      line-height: 1.22 !important;
-    }
-
-    .zz-role {
-      font-size: 7.5pt !important;
-      line-height: 1.24 !important;
+    .skill-tags {
+      font-size: 6pt !important;
+      padding: 3px 6px !important;
     }
   }
 </style>
 </head>
 <body>
 
-<div class="zz-board">
-  <div class="zz-head">
-    <div>
-      <div class="zz-eyebrow">Ravi Kumar S &bull; 16+ Years Manufacturing &amp; SAP Leadership</div>
-      <h1>Career Journey</h1>
+<div class="board">
+  <!-- Top Header -->
+  <header class="board-head">
+    <div class="identity-group">
+      <div class="monogram">RK</div>
+      <div>
+        <div class="eyebrow">Ravi Kumar S &bull; 16+ Years Manufacturing &amp; SAP Leadership</div>
+        <div class="title-row">
+          <h1>Career Journey</h1>
+          <span class="meta-pill">Most Recent First &bull; 5 Milestones</span>
+        </div>
+      </div>
     </div>
-    <div>
-      <a class="zz-btn" href="index.html">&larr; Full Portfolio</a>
-      <button type="button" class="zz-btn" onclick="window.print()">Print / Save PDF</button>
+
+    <div class="actions">
+      <a class="btn btn-secondary" href="index.html">&larr; Full Portfolio</a>
+      <button type="button" class="btn btn-primary" onclick="window.print()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+        Print / Save PDF
+      </button>
     </div>
+  </header>
+
+  <!-- Summary Highlight Pills -->
+  <div class="highlights-bar">
+    <div class="highlight-pills">
+      <span class="h-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2"></path><path d="M9 2h6"></path></svg>
+        16+ Years Experience
+      </span>
+      <span class="h-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg>
+        9+ Years Aerospace Leadership
+      </span>
+      <span class="h-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path><path d="M8 17v-4"></path><path d="M12 17v-6"></path><path d="M16 17v-2"></path></svg>
+        SAP, Production Planning &amp; Control
+      </span>
+      <span class="h-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
+        Quality &amp; Manufacturing Operations
+      </span>
+    </div>
+    <span class="portfolio-badge">Executive Portfolio</span>
   </div>
 
-  <div class="zz-grid">
-    <div class="zz-spine"></div>
+  <!-- Zigzag Timeline -->
+  <div class="timeline-wrapper">
+    <div class="timeline-grid">
+      <div class="spine-line"></div>
 
-    <div class="zz-col top is-current">
-      <div class="zz-card">
-        <div class="zz-date">June 2026 – Present | Hyderabad</div>
-        <h2 class="zz-company">Skanda Aerospace Technology Pvt. Ltd.</h2>
-        <p class="zz-role">Business Data Analyst - Production (Manager)</p>
+      <!-- Start Marker -->
+      <div class="end-marker">
+        <span class="end-badge present">PRESENT</span>
       </div>
-      <span class="zz-node"></span>
-    </div>
 
-    <div class="zz-col bottom">
-      <span class="zz-node"></span>
-      <div class="zz-card">
-        <div class="zz-date">Feb 2017 – May 2026 | Mysore</div>
-        <h2 class="zz-company">Rangsons Aerospace Pvt. Ltd.</h2>
-        <p class="zz-role">Assistant Manager, Production Planning &amp; Control (Promoted from Executive)</p>
+      <!-- Milestone 1: Current Role (Top) -->
+      <div class="m-col top c-teal">
+        <div class="m-card">
+          <span class="current-pill"><span class="dot"></span> CURRENT ROLE</span>
+          <div class="card-meta">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            <span>June 2026 – Present &bull;</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            <span>Hyderabad</span>
+          </div>
+          <div class="card-main">
+            <svg class="role-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg>
+            <div>
+              <h2 class="company-name">Skanda Aerospace Technology Pvt. Ltd.</h2>
+              <p class="role-title">Business Data Analyst - Production (Manager)</p>
+            </div>
+          </div>
+          <div class="skill-tags">Production Analytics &bull; SAP ERP &bull; Team Leadership &bull; Manufacturing Data</div>
+        </div>
+        <span class="m-node"></span>
       </div>
-    </div>
 
-    <div class="zz-col top">
-      <div class="zz-card">
-        <div class="zz-date">Oct 2014 – Jan 2017 | Mysore</div>
-        <h2 class="zz-company">Ruchi Soya Industries</h2>
-        <p class="zz-role">Assistant, Plantation</p>
+      <!-- Milestone 2 (Bottom) -->
+      <div class="m-col bottom c-blue">
+        <span class="m-node"></span>
+        <div class="m-card">
+          <div class="card-meta">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            <span>Feb 2017 – May 2026 &bull;</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            <span>Mysore</span>
+          </div>
+          <div class="card-main">
+            <svg class="role-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path></svg>
+            <div>
+              <h2 class="company-name">Rangsons Aerospace Pvt. Ltd.</h2>
+              <p class="role-title">Assistant Manager, Production Planning &amp; Control</p>
+              <p class="role-sub">Promoted from Executive &bull; 9+ Years</p>
+            </div>
+          </div>
+          <div class="skill-tags">PPC &bull; Aerospace Manufacturing &bull; SAP PP &bull; Production Control</div>
+        </div>
       </div>
-      <span class="zz-node"></span>
-    </div>
 
-    <div class="zz-col bottom">
-      <span class="zz-node"></span>
-      <div class="zz-card">
-        <div class="zz-date">Mar 2014 – Oct 2014 | Mysore</div>
-        <h2 class="zz-company">Shiva Parvathi Industries</h2>
-        <p class="zz-role">Assistant, Documentation / Supervisor</p>
+      <!-- Milestone 3 (Top) -->
+      <div class="m-col top c-slate">
+        <div class="m-card">
+          <div class="card-meta">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            <span>Oct 2014 – Jan 2017 &bull;</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            <span>Mysore</span>
+          </div>
+          <div class="card-main">
+            <svg class="role-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
+            <div>
+              <h2 class="company-name">Ruchi Soya Industries</h2>
+              <p class="role-title">Assistant, Plantation</p>
+            </div>
+          </div>
+          <div class="skill-tags">Plantation Operations &bull; Inventory &bull; Documentation</div>
+        </div>
+        <span class="m-node"></span>
       </div>
-    </div>
 
-    <div class="zz-col top">
-      <div class="zz-card">
-        <div class="zz-date">Jan 2010 – Mar 2014 | Mysore</div>
-        <h2 class="zz-company">Rane (Madras) Ltd</h2>
-        <p class="zz-role">Assistant, Quality / Computer Operator</p>
+      <!-- Milestone 4 (Bottom) -->
+      <div class="m-col bottom c-blue">
+        <span class="m-node"></span>
+        <div class="m-card">
+          <div class="card-meta">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            <span>Mar 2014 – Oct 2014 &bull;</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            <span>Mysore</span>
+          </div>
+          <div class="card-main">
+            <svg class="role-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 18a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v2z"></path><path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5"></path><path d="M4 15v-3a6 6 0 0 1 6-6h0"></path><path d="M14 6h0a6 6 0 0 1 6 6v3"></path></svg>
+            <div>
+              <h2 class="company-name">Shiva Parvathi Industries</h2>
+              <p class="role-title">Assistant, Documentation / Supervisor</p>
+            </div>
+          </div>
+          <div class="skill-tags">Documentation &bull; Supervisor &bull; Records Management</div>
+        </div>
       </div>
-      <span class="zz-node"></span>
+
+      <!-- Milestone 5 (Top) -->
+      <div class="m-col top c-indigo">
+        <div class="m-card">
+          <div class="card-meta">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            <span>Jan 2010 – Mar 2014 &bull;</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            <span>Mysore</span>
+          </div>
+          <div class="card-main">
+            <svg class="role-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <div>
+              <h2 class="company-name">Rane (Madras) Ltd</h2>
+              <p class="role-title">Assistant, Quality / Computer Operator</p>
+            </div>
+          </div>
+          <div class="skill-tags">Quality Control &bull; Shopfloor Operations &bull; Computer Operator</div>
+        </div>
+        <span class="m-node"></span>
+      </div>
+
+      <!-- End Marker -->
+      <div class="end-marker">
+        <span class="end-badge early">EARLY CAREER</span>
+      </div>
     </div>
   </div>
 </div>
 
+<footer class="board-footer">
+  Career Journey &amp; Milestone Roadmap &bull; Ravi Kumar S &bull; Manufacturing Operations, SAP &amp; Aerospace Leadership
+</footer>
+
 </body>
 </html>
+```[cite: 3]
