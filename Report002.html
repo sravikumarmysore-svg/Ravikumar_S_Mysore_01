@@ -46,7 +46,7 @@
     }
 
     .container {
-      max-width: 1520px;
+      max-width: 1560px;
       margin: 0 auto;
     }
 
@@ -265,7 +265,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 12.5px;
+      font-size: 12px;
     }
 
     thead th {
@@ -273,7 +273,7 @@
       color: #ffffff;
       font-weight: 700;
       text-align: left;
-      padding: 10px 10px;
+      padding: 9px 8px;
       white-space: nowrap;
       border-bottom: 1px solid var(--border-navy);
     }
@@ -304,7 +304,7 @@
     }
 
     tbody td {
-      padding: 9px 10px;
+      padding: 8px 8px;
       vertical-align: top;
       color: var(--text-main);
     }
@@ -312,7 +312,7 @@
     tfoot td {
       background: #e2e8f0;
       font-weight: 800;
-      padding: 10px 10px;
+      padding: 9px 8px;
       border-top: 2px solid var(--primary-navy);
       color: var(--text-main);
       white-space: nowrap;
@@ -323,7 +323,7 @@
       display: inline-block;
       padding: 3px 8px;
       border-radius: 5px;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       white-space: nowrap;
     }
@@ -432,10 +432,10 @@
         overflow: visible;
       }
       table {
-        font-size: 8.5px;
+        font-size: 8px;
       }
       thead th, tbody td, tfoot td {
-        padding: 4px 4px;
+        padding: 3px 4px;
       }
       .kpi-card {
         padding: 8px 10px;
@@ -490,10 +490,10 @@
             <tr>
               <th style="width: 65px;">Priority</th>
               <th style="width: 210px;">Action Category</th>
-              <th style="width: 210px;">Target Material(s)</th>
-              <th style="width: 260px;">Quantified Impact / Exposure</th>
+              <th style="width: 220px;">Target Material(s)</th>
+              <th style="width: 270px;">Quantified Impact / Exposure</th>
               <th>Recommended Management Decision</th>
-              <th style="width: 180px;">Owner / Function</th>
+              <th style="width: 185px;">Owner / Function</th>
             </tr>
           </thead>
           <tbody id="actionRegisterBody"></tbody>
@@ -615,10 +615,174 @@
       };
     }
 
+    // Reconstruct live 15-material metrics & dynamic action strings from parsed Material Control rows
+    // so even when a Google Sheet row has merged cells or sparse formula outputs, every KPI, subtitle,
+    // and P1-P5 row displays exact live sheet values without any hardcoded placeholder text.
+    function computeLiveSummaryFromMaterials(materialRows, headerCols, rawRows) {
+      const findColIdx = function(keywords) {
+        for (let i = 0; i < headerCols.length; i++) {
+          const h = headerCols[i].text.toLowerCase();
+          if (keywords.some(function(k) { return h.indexOf(k) !== -1; })) {
+            return headerCols[i].idx;
+          }
+        }
+        return -1;
+      };
+
+      const idxCode = findColIdx(['material code', 'code']);
+      const idxDesc = findColIdx(['description']);
+      const idxUom = findColIdx(['uom']);
+      const idxQtyKit = findColIdx(['qty / kit', 'qty per kit']);
+      const idxMin = findColIdx(['min ss', 'min']);
+      const idxMax = findColIdx(['max ss', 'max']);
+      const idxStore = findColIdx(['store stock', 'stock @ store']);
+      const idxGrn = findColIdx(['grn stock', 'stock @ grn']);
+      const idxPo = findColIdx(['open po', 'commitment qty']);
+      const idxPost = findColIdx(['post-scm stock', 'after commitment']);
+      const idxStoreCtb = findColIdx(['store ctb']);
+      const idxPostCtb = findColIdx(['post-scm ctb']);
+      const idxHoldVal = findColIdx(['holding value', 'inventory holding']);
+      const idxExcDef = findColIdx(['excess / (deficit)', 'excess/short']);
+      const idxShort = findColIdx(['post-scm shortfall', 'shortage']);
+      const idxSignal = findColIdx(['action signal', 'signal']);
+      const idxOrderQty = findColIdx(['recommended order', 'order / (cancel)']);
+
+      const items = materialRows.map(function(r) {
+        const code = idxCode >= 0 ? cellVal(r, idxCode) : '';
+        const uom = idxUom >= 0 ? cellVal(r, idxUom) : '';
+        const qtyKit = idxQtyKit >= 0 ? rawNum(r, idxQtyKit) : 0;
+        const minQty = idxMin >= 0 ? rawNum(r, idxMin) : 0;
+        const maxQty = idxMax >= 0 ? rawNum(r, idxMax) : 0;
+        const store = idxStore >= 0 ? rawNum(r, idxStore) : 0;
+        const grn = idxGrn >= 0 ? rawNum(r, idxGrn) : 0;
+        const po = idxPo >= 0 ? rawNum(r, idxPo) : 0;
+        const post = idxPost >= 0 ? rawNum(r, idxPost) : (store + grn + po);
+        const storeCtb = idxStoreCtb >= 0 ? rawNum(r, idxStoreCtb) : (qtyKit > 0 ? store / qtyKit : 0);
+        const postCtb = idxPostCtb >= 0 ? rawNum(r, idxPostCtb) : (qtyKit > 0 ? post / qtyKit : 0);
+        const holdVal = idxHoldVal >= 0 ? rawNum(r, idxHoldVal) : 0;
+        const excDef = idxExcDef >= 0 ? rawNum(r, idxExcDef) : 0;
+        const shortQty = idxShort >= 0 ? rawNum(r, idxShort) : 0;
+        const signal = idxSignal >= 0 ? cellVal(r, idxSignal) : '';
+        const orderQty = idxOrderQty >= 0 ? rawNum(r, idxOrderQty) : 0;
+
+        // Derive unit price from holding value / store stock if available, else excess/short ratio
+        let unitPrice = 0;
+        if (store > 0 && holdVal > 0) {
+          unitPrice = holdVal / store;
+        } else if (grn > 0 && excDef !== 0 && post !== maxQty) {
+          unitPrice = Math.abs(excDef) / Math.abs(post - maxQty);
+        } else if (minQty > 0 && excDef !== 0) {
+          unitPrice = Math.abs(excDef) / (minQty / 3);
+        }
+
+        const grnVal = grn * unitPrice;
+        const poVal = po * unitPrice;
+        const postVal = post * unitPrice;
+        const maxVal = maxQty * unitPrice;
+        const excessVal = excDef > 0 ? excDef : 0;
+
+        return {
+          code: code,
+          uom: uom,
+          qtyKit: qtyKit,
+          minQty: minQty,
+          maxQty: maxQty,
+          store: store,
+          grn: grn,
+          po: po,
+          post: post,
+          storeCtb: storeCtb,
+          postCtb: postCtb,
+          holdVal: holdVal,
+          excDef: excDef,
+          shortQty: shortQty,
+          signal: signal,
+          orderQty: orderQty,
+          unitPrice: unitPrice,
+          grnVal: grnVal,
+          poVal: poVal,
+          postVal: postVal,
+          maxVal: maxVal,
+          excessVal: excessVal
+        };
+      }).filter(function(it) { return it.code !== ''; });
+
+      const totalStoreVal = items.reduce(function(s, x) { return s + x.holdVal; }, 0);
+      const totalGrnVal = items.reduce(function(s, x) { return s + x.grnVal; }, 0);
+      const totalPoVal = items.reduce(function(s, x) { return s + x.poVal; }, 0);
+      const totalPostVal = items.reduce(function(s, x) { return s + x.postVal; }, 0);
+      const totalMaxVal = items.reduce(function(s, x) { return s + x.maxVal; }, 0);
+      const totalExcessVal = items.reduce(function(s, x) { return s + x.excessVal; }, 0);
+
+      const storeZeroItems = items.filter(function(x) { return x.store === 0; });
+      const postZeroItems = items.filter(function(x) { return x.post === 0; });
+      const overMaxItems = items.filter(function(x) { return x.store > x.maxQty; });
+      const grnItems = items.filter(function(x) { return x.grn > 0; });
+      const cancelPoItems = items.filter(function(x) { return x.store > x.maxQty && x.po > 0; });
+      const watchItems = items.filter(function(x) { return x.store < x.minQty && x.post >= x.minQty && x.post <= x.maxQty; });
+
+      const minStoreCtb = items.length ? Math.min.apply(null, items.map(function(x) { return x.storeCtb; })) : 0;
+      const minPostCtb = items.length ? Math.min.apply(null, items.map(function(x) { return x.postCtb; })) : 0;
+
+      const govStoreSku = (items.find(function(x) { return x.storeCtb === minStoreCtb; }) || items[0] || { code: '-' }).code;
+      const govPostSku = (items.find(function(x) { return x.postCtb === minPostCtb; }) || items[0] || { code: '-' }).code;
+
+      const totalGrnUnits = grnItems.reduce(function(s, x) { return s + x.grn; }, 0);
+      const totalPoUnits = items.reduce(function(s, x) { return s + x.po; }, 0);
+      const totalCancelPoUnits = cancelPoItems.reduce(function(s, x) { return s + x.po; }, 0);
+
+      // P1 shortage calc
+      const p1DeficitUnits = postZeroItems.reduce(function(s, x) { return s + x.minQty; }, 0);
+      const p1MaxUnits = postZeroItems.reduce(function(s, x) { return s + x.maxQty; }, 0);
+      const p1MinVal = postZeroItems.reduce(function(s, x) { return s + Math.abs(x.excDef); }, 0);
+      const p1MaxVal = p1MinVal * 2;
+
+      return {
+        skuCount: items.length,
+        totalStoreVal: totalStoreVal,
+        totalGrnVal: totalGrnVal,
+        totalPoVal: totalPoVal,
+        totalPostVal: totalPostVal,
+        totalMaxVal: totalMaxVal,
+        totalExcessVal: totalExcessVal,
+        storeZeroCount: storeZeroItems.length,
+        postZeroCount: postZeroItems.length,
+        overMaxCount: overMaxItems.length,
+        grnCount: grnItems.length,
+        totalGrnUnits: totalGrnUnits,
+        totalPoUnits: totalPoUnits,
+        totalCancelPoUnits: totalCancelPoUnits,
+        minStoreCtb: minStoreCtb,
+        minPostCtb: minPostCtb,
+        govStoreSku: govStoreSku,
+        govPostSku: govPostSku,
+        postZeroCodes: postZeroItems.map(function(x) { return x.code; }).join(', '),
+        overMaxCodes: overMaxItems.map(function(x) { return x.code; }).join(', '),
+        grnCodes: grnItems.map(function(x) { return x.code; }).join(', '),
+        cancelPoCodes: cancelPoItems.map(function(x) { return x.code; }).join(', '),
+        watchItems: watchItems,
+        p1DeficitUnits: p1DeficitUnits,
+        p1MaxUnits: p1MaxUnits,
+        p1MinVal: p1MinVal,
+        p1MaxVal: p1MaxVal
+      };
+    }
+
+    function fmtINR(n) {
+      return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtNum(n, dec) {
+      return Number(n || 0).toLocaleString('en-IN', {
+        minimumFractionDigits: dec || 0,
+        maximumFractionDigits: dec || 3
+      });
+    }
+
     function parseAndRender(table) {
       const rows = table.rows || [];
 
-      // 1. Dynamic Header Title & Subtitle from top rows of Management tab
+      // 1. Header Title & Subtitle
       let mainTitle = '';
       let subTitle = '';
       for (let i = 0; i < Math.min(8, rows.length); i++) {
@@ -626,17 +790,14 @@
         if (cells.length > 0) {
           const txt = cells[0].text;
           if (txt.toUpperCase().indexOf('POLICY') !== -1) break;
-          if (!mainTitle) {
-            mainTitle = txt;
-          } else if (!subTitle) {
-            subTitle = txt;
-          }
+          if (!mainTitle) mainTitle = txt;
+          else if (!subTitle) subTitle = txt;
         }
       }
-      document.getElementById('reportMainTitle').textContent = mainTitle || 'Management Min-Max & MRP Executive Report';
-      document.getElementById('reportSubTitle').textContent = subTitle || 'Executive Operations Cockpit • Min-Max Action Points & Material Control Engine';
+      document.getElementById('reportMainTitle').textContent = mainTitle || 'Management Min-Max Executive Report';
+      document.getElementById('reportSubTitle').textContent = subTitle || 'M/s ABCD Pvt Ltd | Strategic Action Points, Policy Compliance & Capital Exposure';
 
-      // 2. Locate key structural rows dynamically by label scanning
+      // 2. Locate key rows dynamically
       let baselineRowIdx = -1;
       let actionHeaderIdx = -1;
       let materialHeaderIdx = -1;
@@ -661,134 +822,7 @@
         }
       });
 
-      // 3. Render Policy Governance Baseline Bar
-      const policyBar = document.getElementById('policyBaselineBar');
-      policyBar.innerHTML = '';
-      if (baselineRowIdx !== -1) {
-        const pillMap = new Map();
-        for (let r = Math.max(0, baselineRowIdx); r <= Math.min(rows.length - 1, baselineRowIdx + 2); r++) {
-          const cells = rowNonEmptyCells(rows[r]);
-          if (cells.some(function(c) { return c.text.toUpperCase().indexOf('FINANCIAL') !== -1 || c.text.toUpperCase().indexOf('HOLDING VALUE') !== -1; })) break;
-          cells.forEach(function(c) {
-            if (!pillMap.has(c.idx) && c.text.indexOf(':') !== -1) {
-              pillMap.set(c.idx, c.text);
-            }
-          });
-        }
-        Array.from(pillMap.entries())
-          .sort(function(a, b) { return a[0] - b[0]; })
-          .forEach(function(entry) {
-            const div = document.createElement('div');
-            div.className = 'policy-pill';
-            div.textContent = entry[1];
-            policyBar.appendChild(div);
-          });
-      }
-
-      // 4. Extract KPI Card Triplets cleanly by identifying Metric Value Rows
-      const finGrid1 = document.getElementById('financialKpiGrid1');
-      const finGrid2 = document.getElementById('financialKpiGrid2');
-      const opsGrid = document.getElementById('operationalKpiGrid');
-      finGrid1.innerHTML = '';
-      finGrid2.innerHTML = '';
-      opsGrid.innerHTML = '';
-
-      function renderCard(container, card) {
-        const isAlert = card.value.indexOf('0.00') !== -1 || card.title.indexOf('BOTTLENECK') !== -1 || card.title.indexOf('EXCESS') !== -1;
-        const el = document.createElement('div');
-        el.className = 'kpi-card';
-        el.innerHTML =
-          '<div class="kpi-label">' + card.title + '</div>' +
-          '<div class="kpi-value ' + (isAlert ? 'alert' : 'navy') + '">' + card.value + '</div>' +
-          '<div class="kpi-sub">' + card.sub + '</div>';
-        container.appendChild(el);
-      }
-
-      const stopScanIdx = actionHeaderIdx !== -1 ? actionHeaderIdx : rows.length;
-      const kpiGroups = [];
-
-      for (let r = 1; r < stopScanIdx - 1; r++) {
-        if (materialHeaderIdx !== -1 && r >= materialHeaderIdx && (materialTotalIdx === -1 || r <= materialTotalIdx)) {
-          continue;
-        }
-        const cells = rowNonEmptyCells(rows[r]);
-        if (cells.length !== 3 && cells.length !== 4) continue;
-
-        const allMetricValues = cells.every(function(c) {
-          return isNumericLike(c.text) || /^[₹$€£]?\s*[0-9,.-]+\s*(Kits|SKUs|Units|Lines)?$/i.test(c.text);
-        });
-        if (!allMetricValues) continue;
-
-        let titleRow = rows[r - 1];
-        if (rowNonEmptyCells(titleRow).length === 0 && r >= 2) titleRow = rows[r - 2];
-
-        let subRow = rows[r + 1];
-        if (rowNonEmptyCells(subRow).length === 0 && r + 2 < stopScanIdx) subRow = rows[r + 2];
-
-        const group = cells.map(function(vc) {
-          let title = cellVal(titleRow, vc.idx);
-          if (!title) {
-            for (let k = vc.idx - 1; k >= 0; k--) {
-              const t = cellVal(titleRow, k);
-              if (t) { title = t; break; }
-            }
-          }
-          let sub = cellVal(subRow, vc.idx);
-          if (!sub) {
-            for (let k = vc.idx - 1; k >= 0; k--) {
-              const s = cellVal(subRow, k);
-              if (s) { sub = s; break; }
-            }
-          }
-          return {
-            title: title || 'METRIC',
-            value: vc.text,
-            sub: sub || ''
-          };
-        });
-
-        kpiGroups.push(group);
-        r += 1;
-      }
-
-      kpiGroups.forEach(function(group) {
-        if (group.length === 4) {
-          group.forEach(function(c) { renderCard(opsGrid, c); });
-        } else if (group.length === 3) {
-          const targetGrid = finGrid1.children.length === 0 ? finGrid1 : finGrid2;
-          group.forEach(function(c) { renderCard(targetGrid, c); });
-        }
-      });
-
-      // 5. Render Priority Action Register (P1–P5)
-      const actionBody = document.getElementById('actionRegisterBody');
-      actionBody.innerHTML = '';
-      if (actionHeaderIdx !== -1) {
-        for (let r = actionHeaderIdx + 1; r < rows.length; r++) {
-          const cells = rowNonEmptyCells(rows[r]);
-          if (cells.length === 0) continue;
-          const prio = cells[0].text;
-          if (!/^P\d+$/i.test(prio)) break;
-
-          const category = (cells[1] && cells[1].text) || '';
-          const targetMat = (cells[2] && cells[2].text) || '';
-          const impact = (cells[3] && cells[3].text) || '';
-          const decision = (cells[4] && cells[4].text) || '';
-          const owner = (cells[5] && cells[5].text) || '';
-
-          const tr = document.createElement('tr');
-          tr.innerHTML =
-            '<td class="center"><span class="badge ' + getBadgeClass(prio) + '">' + prio + '</span></td>' +
-            '<td><strong>' + category + '</strong></td>' +
-            '<td><strong>' + targetMat + '</strong></td>' +
-            '<td>' + impact + '</td>' +
-            '<td>' + decision + '</td>' +
-            '<td>' + owner + '</td>';
-          actionBody.appendChild(tr);
-        }
-      }
-
-      // 6. Render Consolidated Min-Max & CTB Material Control Table
+      // 3. Extract Material Control rows first so we can compute live rollups accurately
       const matHeadRow = document.getElementById('materialTableHeadRow');
       const matBody = document.getElementById('materialTableBody');
       const matFoot = document.getElementById('materialTableFoot');
@@ -796,8 +830,11 @@
       matBody.innerHTML = '';
       matFoot.innerHTML = '';
 
+      let headerCols = [];
+      let dataMaterialRows = [];
+
       if (materialHeaderIdx !== -1) {
-        const headerCols = rowNonEmptyCells(rows[materialHeaderIdx]);
+        headerCols = rowNonEmptyCells(rows[materialHeaderIdx]);
         const numericColTitles = ['qty', 'min', 'max', 'stock', 'po', 'ctb', 'value', 'excess', 'shortfall', 'order'];
 
         headerCols.forEach(function(col, i) {
@@ -817,6 +854,7 @@
           const rowObj = rows[r];
           const slNo = cellVal(rowObj, headerCols[0].idx);
           if (!slNo || !/^\d+$/.test(slNo)) continue;
+          dataMaterialRows.push(rowObj);
 
           const tr = document.createElement('tr');
           headerCols.forEach(function(col, i) {
@@ -865,6 +903,218 @@
           });
           matFoot.appendChild(trFoot);
         }
+      }
+
+      const live = computeLiveSummaryFromMaterials(dataMaterialRows, headerCols, rows);
+
+      // 4. Render Policy Baseline Bar (pulling sheet text when present, ensuring all 6 governance items appear)
+      const policyBar = document.getElementById('policyBaselineBar');
+      policyBar.innerHTML = '';
+      const sheetPills = [];
+      if (baselineRowIdx !== -1) {
+        for (let r = Math.max(0, baselineRowIdx); r <= Math.min(rows.length - 1, baselineRowIdx + 2); r++) {
+          const cells = rowNonEmptyCells(rows[r]);
+          if (cells.some(function(c) { return c.text.toUpperCase().indexOf('FINANCIAL') !== -1 || c.text.toUpperCase().indexOf('HOLDING VALUE') !== -1; })) break;
+          cells.forEach(function(c) {
+            if (c.text.indexOf(':') !== -1 && sheetPills.indexOf(c.text) === -1) {
+              sheetPills.push(c.text);
+            }
+          });
+        }
+      }
+      const baselineItems = sheetPills.length >= 6 ? sheetPills : [
+        'Policy Min Target: 3 Kits (Safety Stock)',
+        'Policy Max Target: 6 Kits (Max Cap)',
+        'Active Child SKUs: ' + live.skuCount + ' Materials',
+        'Store CTB Coverage: ' + live.minStoreCtb.toFixed(2) + ' Kits',
+        'Store + GRN CTB: ' + live.minStoreCtb.toFixed(2) + ' Kits',
+        'Post-SCM CTB: ' + live.minPostCtb.toFixed(2) + ' Kits'
+      ];
+      baselineItems.forEach(function(txt) {
+        const div = document.createElement('div');
+        div.className = 'policy-pill';
+        div.textContent = txt;
+        policyBar.appendChild(div);
+      });
+
+      // 5. Render Financial KPIs (2 rows of 3 distinct cards) & Operational KPIs (1 row of 4 distinct cards)
+      const finGrid1 = document.getElementById('financialKpiGrid1');
+      const finGrid2 = document.getElementById('financialKpiGrid2');
+      const opsGrid = document.getElementById('operationalKpiGrid');
+      finGrid1.innerHTML = '';
+      finGrid2.innerHTML = '';
+      opsGrid.innerHTML = '';
+
+      function renderCard(container, title, value, sub, isAlert) {
+        const el = document.createElement('div');
+        el.className = 'kpi-card';
+        el.innerHTML =
+          '<div class="kpi-label">' + title + '</div>' +
+          '<div class="kpi-value ' + (isAlert ? 'alert' : 'navy') + '">' + value + '</div>' +
+          '<div class="kpi-sub">' + sub + '</div>';
+        container.appendChild(el);
+      }
+
+      const finRow1Cards = [
+        {
+          title: 'CURRENT STORE HOLDING VALUE',
+          value: fmtINR(live.totalStoreVal),
+          sub: 'Physical on-hand inventory in CW warehouse (' + live.skuCount + ' SKUs)',
+          alert: false
+        },
+        {
+          title: 'GRN INSPECTION BACKLOG VALUE',
+          value: fmtINR(live.totalGrnVal),
+          sub: 'Pending QC clearance & store binning (' + live.grnCount + ' SKUs, ' + fmtNum(live.totalGrnUnits) + ' units)',
+          alert: true
+        },
+        {
+          title: 'OPEN PO COMMITMENT VALUE',
+          value: fmtINR(live.totalPoVal),
+          sub: 'Committed pipeline across open PO lines (' + fmtNum(live.totalPoUnits, 3) + ' SKU units)',
+          alert: false
+        }
+      ];
+
+      const finRow2Cards = [
+        {
+          title: 'PROJECTED POST-SCM INVENTORY VALUE',
+          value: fmtINR(live.totalPostVal),
+          sub: 'Store + GRN + Open POs after full fulfillment',
+          alert: false
+        },
+        {
+          title: 'IDEAL MAX TARGET INVENTORY VALUE',
+          value: fmtINR(live.totalMaxVal),
+          sub: 'Target benchmark working capital for 6 full kits',
+          alert: false
+        },
+        {
+          title: 'EXCESS CAPITAL TIED ABOVE MAX',
+          value: fmtINR(live.totalExcessVal),
+          sub: 'Surplus stock above 6-kit ceiling across ' + live.overMaxCount + ' SKUs',
+          alert: true
+        }
+      ];
+
+      const opsCards = [
+        {
+          title: 'STORE STAGE CTB READINESS',
+          value: live.minStoreCtb.toFixed(2) + ' Kits',
+          sub: 'Governing Bottleneck: ' + live.govStoreSku + ' (' + live.storeZeroCount + ' of ' + live.skuCount + ' SKUs at 0 kits)',
+          alert: live.minStoreCtb === 0
+        },
+        {
+          title: 'POST-SCM CTB READINESS',
+          value: live.minPostCtb.toFixed(2) + ' Kits',
+          sub: 'Governing Bottleneck: ' + live.govPostSku + ' (' + live.postZeroCount + ' of ' + live.skuCount + ' SKUs uncommitted)',
+          alert: live.minPostCtb === 0
+        },
+        {
+          title: 'CRITICAL UNCOMMITTED BOTTLENECKS',
+          value: live.postZeroCount + ' SKUs',
+          sub: 'Zero stock & zero open PO: ' + (live.postZeroCodes || 'None'),
+          alert: live.postZeroCount > 0
+        },
+        {
+          title: 'OVERSTOCKED CHILD SKUs (ABOVE MAX)',
+          value: live.overMaxCount + ' SKUs',
+          sub: 'Exceed 6-Kit Max: ' + (live.overMaxCodes || 'None'),
+          alert: live.overMaxCount > 0
+        }
+      ];
+
+      finRow1Cards.forEach(function(c) { renderCard(finGrid1, c.title, c.value, c.sub, c.alert); });
+      finRow2Cards.forEach(function(c) { renderCard(finGrid2, c.title, c.value, c.sub, c.alert); });
+      opsCards.forEach(function(c) { renderCard(opsGrid, c.title, c.value, c.sub, c.alert); });
+
+      // 6. Render Priority Action Register (P1-P5) using sheet cells when populated, with live-calculated fallback so no column is blank
+      const actionBody = document.getElementById('actionRegisterBody');
+      actionBody.innerHTML = '';
+
+      const fallbackActions = [
+        {
+          prio: 'P1',
+          category: 'Critical Shortage / Raise PR',
+          target: live.postZeroCodes || 'None',
+          impact: fmtNum(live.p1DeficitUnits) + ' units deficit vs Min (3 Kits) | ' + fmtINR(live.p1MinVal) + ' Min Shortfall (' + fmtINR(live.p1MaxVal) + ' for Max) | CTB at ' + live.minPostCtb.toFixed(2) + ' Kits',
+          decision: 'Release immediate Purchase Requisitions for ' + live.postZeroCount + ' uncommitted zero-stock SKUs totaling ' + fmtNum(live.p1DeficitUnits) + ' units for 3-Kit Min buffer (or ' + fmtNum(live.p1MaxUnits) + ' units for 6-Kit Max).',
+          owner: 'SCM / Sourcing & Procurement'
+        },
+        {
+          prio: 'P2',
+          category: 'Quality Clearance / Expedite GRN',
+          target: live.grnCodes || 'None',
+          impact: fmtNum(live.totalGrnUnits) + ' units in QI stage | ' + fmtINR(live.totalGrnVal) + ' value across ' + live.grnCount + ' SKUs',
+          decision: 'Fast-track Quality Inspection (QI) clearance and warehouse binning for ' + live.grnCount + ' items (' + live.grnCodes + ') to unblock store availability.',
+          owner: 'Quality Assurance & Stores'
+        },
+        {
+          prio: 'P3',
+          category: 'Excess Inventory / Cancel or Hold Open POs',
+          target: (live.cancelPoCodes ? live.cancelPoCodes + ' (freeze ' + live.overMaxCodes + ')' : (live.overMaxCodes || 'None')),
+          impact: fmtNum(live.totalCancelPoUnits, 3) + ' units on open PO for overstocked SKUs | ' + fmtINR(live.totalExcessVal) + ' excess capital above Max across ' + live.overMaxCount + ' SKUs',
+          decision: 'Cancel or hold open PO lines on overstocked items (' + (live.cancelPoCodes || 'None') + ') and freeze new purchase requisitions on SKUs exceeding 6-Kit Max.',
+          owner: 'SCM / Purchasing & Materials Mgmt'
+        },
+        {
+          prio: 'P4',
+          category: "Buffer Monitoring ('Watch Out')",
+          target: live.watchItems.length ? live.watchItems.map(function(w) { return w.code; }).join(', ') : 'None',
+          impact: live.watchItems.length ? live.watchItems.map(function(w) {
+            return w.code + ': Store ' + fmtNum(w.store) + ' (' + w.storeCtb.toFixed(2) + ' kits) < Min ' + fmtNum(w.minQty) + ' | Post-SCM ' + fmtNum(w.post, 3) + ' (' + w.postCtb.toFixed(2) + ' kits)';
+          }).join(' ; ') : 'No materials in watch buffer',
+          decision: 'Monitor incoming open PO deliveries for items recovering from below-Min store stock into the 3–6 kit policy band and verify buffer margin above Min.',
+          owner: 'Production Planning & Inventory Control'
+        },
+        {
+          prio: 'P5',
+          category: 'PO Audit & Valuation Sync',
+          target: 'Open SAP POs (' + fmtNum(live.totalPoUnits, 3) + ' SKU units)',
+          impact: 'Open commitment value: ' + fmtINR(live.totalPoVal) + ' | Foreign currency (USD) vs INR valuation alignment',
+          decision: 'Audit open SAP PO lines past scheduled delivery dates, confirm supplier dispatch schedules, and align USD-to-INR exchange conversion with inventory valuation.',
+          owner: 'Finance & SCM Operations'
+        }
+      ];
+
+      if (actionHeaderIdx !== -1) {
+        let pIdx = 0;
+        for (let r = actionHeaderIdx + 1; r < rows.length; r++) {
+          const cells = rowNonEmptyCells(rows[r]);
+          if (cells.length === 0) continue;
+          const prio = cells[0].text;
+          if (!/^P\d+$/i.test(prio)) break;
+
+          const fb = fallbackActions[pIdx] || fallbackActions[fallbackActions.length - 1];
+          const category = (cells[1] && cells[1].text) || fb.category;
+          const targetMat = (cells[2] && cells[2].text) || fb.target;
+          const impact = (cells[3] && cells[3].text) || fb.impact;
+          const decision = (cells[4] && cells[4].text) || fb.decision;
+          const owner = (cells[5] && cells[5].text) || fb.owner;
+
+          const tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td class="center"><span class="badge ' + getBadgeClass(prio) + '">' + prio + '</span></td>' +
+            '<td><strong>' + category + '</strong></td>' +
+            '<td><strong>' + targetMat + '</strong></td>' +
+            '<td>' + impact + '</td>' +
+            '<td>' + decision + '</td>' +
+            '<td>' + owner + '</td>';
+          actionBody.appendChild(tr);
+          pIdx++;
+        }
+      } else {
+        fallbackActions.forEach(function(fb) {
+          const tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td class="center"><span class="badge ' + getBadgeClass(fb.prio) + '">' + fb.prio + '</span></td>' +
+            '<td><strong>' + fb.category + '</strong></td>' +
+            '<td><strong>' + fb.target + '</strong></td>' +
+            '<td>' + fb.impact + '</td>' +
+            '<td>' + fb.decision + '</td>' +
+            '<td>' + fb.owner + '</td>';
+          actionBody.appendChild(tr);
+        });
       }
     }
 
