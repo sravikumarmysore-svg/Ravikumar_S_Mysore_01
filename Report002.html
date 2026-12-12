@@ -153,4 +153,692 @@
       border: 1px solid var(--border-light);
       border-top: none;
       border-radius: 0 0 10px 10px;
-      padding:
+      padding: 18px 24px 24px 24px;
+    }
+
+    /* Policy Governance Strip */
+    .policy-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      background: #f1f5f9;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+    }
+
+    .policy-pill {
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--primary-navy);
+      text-align: center;
+    }
+
+    /* Section Headings */
+    .section-heading {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--primary-navy);
+      background: #eff6ff;
+      border-left: 4px solid var(--primary-navy);
+      padding: 8px 12px;
+      margin: 20px 0 12px 0;
+      border-radius: 0 6px 6px 0;
+    }
+
+    .section-heading:first-child {
+      margin-top: 4px;
+    }
+
+    /* KPI Grids */
+    .kpi-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-value.alert {
+      color: #b91c1c;
+    }
+
+    .kpi-value.navy {
+      color: var(--primary-navy);
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-subtle);
+      line-height: 1.35;
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      margin-bottom: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    thead th {
+      background: var(--primary-navy);
+      color: #ffffff;
+      font-weight: 700;
+      text-align: left;
+      padding: 10px 10px;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--border-navy);
+    }
+
+    thead th.num,
+    tbody td.num,
+    tfoot td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    thead th.center,
+    tbody td.center,
+    tfoot td.center {
+      text-align: center;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    tbody tr:nth-child(even) {
+      background: #f8fafc;
+    }
+
+    tbody tr:hover {
+      background: #eff6ff;
+    }
+
+    tbody td {
+      padding: 9px 10px;
+      vertical-align: top;
+      color: var(--text-main);
+    }
+
+    tfoot td {
+      background: #e2e8f0;
+      font-weight: 800;
+      padding: 10px 10px;
+      border-top: 2px solid var(--primary-navy);
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    /* Action & Priority Badges */
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-p1, .badge-pr {
+      background: var(--badge-pr-bg);
+      color: var(--badge-pr-text);
+    }
+
+    .badge-p2, .badge-grn {
+      background: var(--badge-grn-bg);
+      color: var(--badge-grn-text);
+    }
+
+    .badge-p3, .badge-cancel {
+      background: var(--badge-cancel-bg);
+      color: var(--badge-cancel-text);
+    }
+
+    .badge-p4, .badge-freeze {
+      background: var(--badge-freeze-bg);
+      color: var(--badge-freeze-text);
+    }
+
+    .badge-p5, .badge-ok {
+      background: var(--badge-ok-bg);
+      color: var(--badge-ok-text);
+    }
+
+    .qty-pos {
+      color: #b91c1c;
+      font-weight: 700;
+    }
+
+    .qty-neg {
+      color: #b45309;
+      font-weight: 700;
+    }
+
+    .val-neg {
+      color: #b91c1c;
+      font-weight: 600;
+    }
+
+    .val-pos {
+      color: #15803d;
+      font-weight: 600;
+    }
+
+    /* Footer */
+    .report-footer {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-light);
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .report-footer a {
+      color: var(--primary-navy);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .report-footer a:hover {
+      text-decoration: underline;
+    }
+
+    /* Responsive */
+    @media (max-width: 1100px) {
+      .kpi-grid-3 { grid-template-columns: repeat(2, 1fr); }
+      .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 640px) {
+      .kpi-grid-3, .kpi-grid-4 { grid-template-columns: 1fr; }
+      body { padding: 12px; }
+    }
+
+    /* Print Styling: Portrait 1-page wide */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 8mm;
+      }
+      body {
+        background: #ffffff;
+        padding: 0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .container {
+        max-width: 100%;
+        width: 100%;
+      }
+      .header-actions {
+        display: none !important;
+      }
+      .report-header, .dashboard-body {
+        border: none;
+        padding: 6px 0;
+      }
+      .table-wrap {
+        overflow: visible;
+      }
+      table {
+        font-size: 9px;
+      }
+      thead th, tbody td, tfoot td {
+        padding: 4px 5px;
+      }
+      .kpi-card {
+        padding: 8px 10px;
+      }
+      .kpi-value {
+        font-size: 15px;
+      }
+      tr, .kpi-card {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER DESIGNED TO MATCH ATTACHED SCREENSHOT FORMAT -->
+    <header class="report-header">
+      <div class="header-top-row">
+        <div class="header-title-block">
+          <h1 id="reportMainTitle">Loading Management Report...</h1>
+          <div class="header-subtitle" id="reportSubTitle">Connecting to Google Sheet Management Tab...</div>
+          <div class="sync-status-line" id="syncStatusText">Syncing Live Sheet...</div>
+        </div>
+        <div class="header-actions">
+          <a href="https://sravikumarmysore-svg.github.io/Ravikumar_S_Mysore_01/" class="btn btn-outline">&#8592; Portfolio Home</a>
+          <button type="button" class="btn btn-outline" id="syncBtn" onclick="loadManagementSheet()">Sync Live Sheet</button>
+          <button type="button" class="btn btn-primary" onclick="window.print()">Export PDF</button>
+        </div>
+      </div>
+      <div class="header-divider"></div>
+    </header>
+
+    <main class="dashboard-body">
+      <!-- POLICY GOVERNANCE BASELINE -->
+      <div class="section-heading" id="secBaselineTitle">Policy Governance &amp; Planning Baseline</div>
+      <div class="policy-bar" id="policyBaselineBar"></div>
+
+      <!-- SECTION 1: FINANCIAL WORKING CAPITAL & INVENTORY VALUATION -->
+      <div class="section-heading" id="secFinanceTitle">Executive Financial &amp; Working Capital Exposure (INR)</div>
+      <div class="kpi-grid-3" id="financialKpiGrid1"></div>
+      <div class="kpi-grid-3" id="financialKpiGrid2"></div>
+
+      <!-- SECTION 2: OPERATIONAL CTB & PIPELINE READINESS -->
+      <div class="section-heading" id="secOpsTitle">Operational Kit Readiness &amp; Pipeline Bottlenecks</div>
+      <div class="kpi-grid-4" id="operationalKpiGrid"></div>
+
+      <!-- SECTION 3: PRIORITIZED MANAGEMENT ACTION REGISTER -->
+      <div class="section-heading" id="secActionTitle">Prioritized Management Action Register</div>
+      <div class="table-wrap">
+        <table id="actionRegisterTable">
+          <thead>
+            <tr>
+              <th style="width: 65px;">Priority</th>
+              <th style="width: 210px;">Action Category</th>
+              <th style="width: 210px;">Target Material(s)</th>
+              <th style="width: 260px;">Quantified Impact / Exposure</th>
+              <th>Recommended Management Decision</th>
+              <th style="width: 180px;">Owner / Function</th>
+            </tr>
+          </thead>
+          <tbody id="actionRegisterBody"></tbody>
+        </table>
+      </div>
+
+      <!-- SECTION 4: CONSOLIDATED MIN-MAX & CTB MATERIAL CONTROL REPORT -->
+      <div class="section-heading" id="secMaterialTitle">Consolidated Min-Max &amp; CTB Material Control Report</div>
+      <div class="table-wrap">
+        <table id="materialControlTable">
+          <thead>
+            <tr id="materialTableHeadRow"></tr>
+          </thead>
+          <tbody id="materialTableBody"></tbody>
+          <tfoot id="materialTableFoot"></tfoot>
+        </table>
+      </div>
+
+      <!-- FOOTER -->
+      <footer class="report-footer">
+        Developed by Ravi Kumar S &bull; Business Data Analyst – Production &amp; SAP PP/MM Specialist &bull;
+        <a href="https://www.linkedin.com/in/ravi-kumar-s-97834185/" target="_blank" rel="noopener noreferrer">LinkedIn</a> &bull;
+        <a href="https://sravikumarmysore-svg.github.io/Ravikumar_S_Mysore_01/" target="_blank" rel="noopener noreferrer">Portfolio</a>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const SHEET_ID = '1u6m-2TPRKHdvtmz6oA69GDTOckcKIyLqgpF1PuG3wdU';
+    const SHEET_NAME = 'Management';
+    const GVIZ_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(SHEET_NAME)}`;
+
+    function cellVal(row, idx) {
+      if (!row || !row.c || !row.c[idx]) return '';
+      const cell = row.c[idx];
+      if (cell.f !== undefined && cell.f !== null && String(cell.f).trim() !== '') {
+        return String(cell.f).trim();
+      }
+      if (cell.v !== undefined && cell.v !== null) {
+        return String(cell.v).trim();
+      }
+      return '';
+    }
+
+    function rawNum(row, idx) {
+      if (!row || !row.c || !row.c[idx]) return 0;
+      const v = row.c[idx].v;
+      return typeof v === 'number' ? v : parseFloat(String(v || '0').replace(/[^0-9.-]/g, '')) || 0;
+    }
+
+    function rowNonEmptyCells(row) {
+      if (!row || !row.c) return [];
+      const out = [];
+      row.c.forEach((c, idx) => {
+        const text = cellVal(row, idx);
+        if (text !== '') out.push({ idx, text, num: typeof c?.v === 'number' ? c.v : null });
+      });
+      return out;
+    }
+
+    function getBadgeClass(text) {
+      const t = text.toLowerCase();
+      if (t === 'p1' || t.includes('raise pr')) return 'badge-pr';
+      if (t === 'p2' || t.includes('clear grn')) return 'badge-grn';
+      if (t === 'p3' || t.includes('cancel')) return 'badge-cancel';
+      if (t === 'p4' || t.includes('freeze') || t.includes('track')) return 'badge-freeze';
+      return 'badge-ok';
+    }
+
+    function parseAndRender(table) {
+      const rows = table.rows || [];
+
+      // 1. Dynamic Header Title & Subtitle from top rows of Management tab
+      let mainTitle = '';
+      let subTitle = '';
+      for (let i = 0; i < Math.min(6, rows.length); i++) {
+        const cells = rowNonEmptyCells(rows[i]);
+        if (cells.length > 0 && !mainTitle) {
+          mainTitle = cells[0].text;
+        } else if (cells.length > 0 && !subTitle && !cells[0].text.toUpperCase().includes('POLICY')) {
+          subTitle = cells[0].text;
+        }
+      }
+      document.getElementById('reportMainTitle').textContent = mainTitle || 'Management Min-Max & MRP Executive Report';
+      document.getElementById('reportSubTitle').textContent = subTitle || 'Executive Operations Cockpit • Min-Max Action Points & Material Control Engine';
+
+      // 2. Locate key structural rows dynamically by label scanning
+      let baselineRowIdx = -1;
+      let actionHeaderIdx = -1;
+      let materialHeaderIdx = -1;
+      let materialTotalIdx = -1;
+
+      const kpiCards = [];
+
+      rows.forEach((r, idx) => {
+        const nonEmpty = rowNonEmptyCells(r);
+        if (nonEmpty.length === 0) return;
+        const firstText = nonEmpty[0].text.toUpperCase();
+
+        // Policy baseline pills row (contains "Policy Min Target")
+        if (nonEmpty.some(c => c.text.toLowerCase().includes('policy min target'))) {
+          baselineRowIdx = idx;
+        }
+
+        // Priority Action Register Header
+        if (firstText === 'PRIORITY' && nonEmpty.some(c => c.text.toLowerCase().includes('action category'))) {
+          actionHeaderIdx = idx;
+        }
+
+        // Material Control Table Header
+        if (firstText === 'SL NO' && nonEmpty.some(c => c.text.toLowerCase().includes('material code'))) {
+          materialHeaderIdx = idx;
+        }
+
+        // Material Control Table Bottom Total Row
+        if (materialHeaderIdx !== -1 && idx > materialHeaderIdx && (firstText.includes('TOTAL') || firstText.includes('GOVERNING'))) {
+          materialTotalIdx = idx;
+        }
+      });
+
+      // 3. Render Policy Governance Baseline Bar
+      const policyBar = document.getElementById('policyBaselineBar');
+      policyBar.innerHTML = '';
+      if (baselineRowIdx !== -1) {
+        const pills = rowNonEmptyCells(rows[baselineRowIdx]);
+        pills.forEach(p => {
+          const div = document.createElement('div');
+          div.className = 'policy-pill';
+          div.textContent = p.text;
+          policyBar.appendChild(div);
+        });
+      }
+
+      // 4. Extract KPI Card Triplets (Title Row -> Value Row -> Subtitle Row)
+      for (let i = 0; i < rows.length - 2; i++) {
+        const rTitle = rows[i];
+        const rVal = rows[i + 1];
+        const rSub = rows[i + 2];
+        const titleCells = rowNonEmptyCells(rTitle);
+
+        // Identify KPI card header rows (uppercase labels like CURRENT STORE HOLDING VALUE, STORE STAGE CTB READINESS)
+        const isKpiRow = titleCells.length >= 3 && titleCells.every(c =>
+          c.text === c.text.toUpperCase() &&
+          !c.text.includes('POLICY') &&
+          !c.text.includes('REPORT') &&
+          !c.text.includes('REGISTER') &&
+          !c.text.includes('EXPOSURE') &&
+          !c.text.includes('READINESS &')
+        );
+
+        if (isKpiRow) {
+          const cardsInRow = titleCells.map(tc => ({
+            title: tc.text,
+            value: cellVal(rVal, tc.idx),
+            num: rawNum(rVal, tc.idx),
+            sub: cellVal(rSub, tc.idx)
+          }));
+          kpiCards.push(cardsInRow);
+          i += 2;
+        }
+      }
+
+      // Render Financial KPI Grids & Operational KPI Grid dynamically from extracted card rows
+      const finGrid1 = document.getElementById('financialKpiGrid1');
+      const finGrid2 = document.getElementById('financialKpiGrid2');
+      const opsGrid = document.getElementById('operationalKpiGrid');
+      finGrid1.innerHTML = '';
+      finGrid2.innerHTML = '';
+      opsGrid.innerHTML = '';
+
+      function renderCard(container, card) {
+        const isAlert = card.value.includes('0.00') || card.title.includes('BOTTLENECK') || card.title.includes('EXCESS');
+        const el = document.createElement('div');
+        el.className = 'kpi-card';
+        el.innerHTML = `
+          <div class="kpi-label">${card.title}</div>
+          <div class="kpi-value ${isAlert ? 'alert' : 'navy'}">${card.value}</div>
+          <div class="kpi-sub">${card.sub}</div>
+        `;
+        container.appendChild(el);
+      }
+
+      kpiCards.forEach(group => {
+        if (group.length === 4) {
+          group.forEach(c => renderCard(opsGrid, c));
+        } else if (group.length === 3) {
+          const targetGrid = finGrid1.children.length === 0 ? finGrid1 : finGrid2;
+          group.forEach(c => renderCard(targetGrid, c));
+        }
+      });
+
+      // 5. Render Priority Action Register (P1–P5)
+      const actionBody = document.getElementById('actionRegisterBody');
+      actionBody.innerHTML = '';
+      if (actionHeaderIdx !== -1) {
+        for (let r = actionHeaderIdx + 1; r < rows.length; r++) {
+          const cells = rowNonEmptyCells(rows[r]);
+          if (cells.length === 0) continue;
+          const prio = cells[0].text;
+          if (!/^P\d+$/i.test(prio)) break;
+
+          const category = cells[1]?.text || '';
+          const targetMat = cells[2]?.text || '';
+          const impact = cells[3]?.text || '';
+          const decision = cells[4]?.text || '';
+          const owner = cells[5]?.text || '';
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="center"><span class="badge ${getBadgeClass(prio)}">${prio}</span></td>
+            <td><strong>${category}</strong></td>
+            <td><strong>${targetMat}</strong></td>
+            <td>${impact}</td>
+            <td>${decision}</td>
+            <td>${owner}</td>
+          `;
+          actionBody.appendChild(tr);
+        }
+      }
+
+      // 6. Render Consolidated Min-Max & CTB Material Control Table
+      const matHeadRow = document.getElementById('materialTableHeadRow');
+      const matBody = document.getElementById('materialTableBody');
+      const matFoot = document.getElementById('materialTableFoot');
+      matHeadRow.innerHTML = '';
+      matBody.innerHTML = '';
+      matFoot.innerHTML = '';
+
+      if (materialHeaderIdx !== -1) {
+        const headerCols = rowNonEmptyCells(rows[materialHeaderIdx]);
+        const numericColTitles = ['qty', 'min', 'max', 'stock', 'po', 'ctb', 'value', 'excess', 'shortfall', 'order'];
+
+        headerCols.forEach((col, i) => {
+          const th = document.createElement('th');
+          th.textContent = col.text;
+          const lower = col.text.toLowerCase();
+          if (i === 0 || lower === 'uom' || lower.includes('signal')) {
+            th.className = 'center';
+          } else if (numericColTitles.some(k => lower.includes(k))) {
+            th.className = 'num';
+          }
+          matHeadRow.appendChild(th);
+        });
+
+        const endIdx = materialTotalIdx !== -1 ? materialTotalIdx : rows.length;
+        for (let r = materialHeaderIdx + 1; r < endIdx; r++) {
+          const rowObj = rows[r];
+          const slNo = cellVal(rowObj, headerCols[0].idx);
+          if (!slNo) continue;
+
+          const tr = document.createElement('tr');
+          headerCols.forEach((col, i) => {
+            const td = document.createElement('td');
+            const val = cellVal(rowObj, col.idx);
+            const num = rawNum(rowObj, col.idx);
+            const lower = col.text.toLowerCase();
+
+            if (i === 0 || lower === 'uom') {
+              td.className = 'center';
+              td.textContent = val;
+            } else if (lower.includes('signal')) {
+              td.className = 'center';
+              td.innerHTML = `<span class="badge ${getBadgeClass(val)}">${val}</span>`;
+            } else if (lower.includes('order') && lower.includes('cancel')) {
+              td.className = 'num ' + (num > 0 ? 'qty-pos' : num < 0 ? 'qty-neg' : '');
+              td.textContent = val;
+            } else if (lower.includes('excess') || lower.includes('shortfall')) {
+              td.className = 'num ' + (num < 0 ? 'val-neg' : num > 0 ? 'val-pos' : '');
+              td.textContent = val;
+            } else if (numericColTitles.some(k => lower.includes(k))) {
+              td.className = 'num';
+              td.textContent = val;
+            } else {
+              td.innerHTML = i === 1 ? `<strong>${val}</strong>` : val;
+            }
+            tr.appendChild(td);
+          });
+          matBody.appendChild(tr);
+        }
+
+        // Render Bottom Summary / Governing Row
+        if (materialTotalIdx !== -1) {
+          const totRow = rows[materialTotalIdx];
+          const trFoot = document.createElement('tr');
+          headerCols.forEach((col, i) => {
+            const td = document.createElement('td');
+            const val = cellVal(totRow, col.idx);
+            const lower = col.text.toLowerCase();
+            if (i === 0 || lower === 'uom' || lower.includes('signal')) {
+              td.className = 'center';
+            } else if (numericColTitles.some(k => lower.includes(k))) {
+              td.className = 'num';
+            }
+            td.textContent = val;
+            trFoot.appendChild(td);
+          });
+          matFoot.appendChild(trFoot);
+        }
+      }
+    }
+
+    function loadManagementSheet() {
+      const statusEl = document.getElementById('syncStatusText');
+      const syncBtn = document.getElementById('syncBtn');
+      statusEl.classList.remove('error');
+      statusEl.textContent = 'Syncing Live Sheet...';
+      if (syncBtn) syncBtn.disabled = true;
+
+      // JSONP callback approach works cleanly both on GitHub Pages and local file:// preview without CORS issues
+      const callbackName = 'gvizCallback_' + Date.now();
+      const script = document.createElement('script');
+
+      window[callbackName] = function(response) {
+        try {
+          if (!response || response.status !== 'ok' || !response.table) {
+            throw new Error('Invalid response from Google Sheet');
+          }
+          parseAndRender(response.table);
+          const now = new Date();
+          const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          statusEl.textContent = `Live Sync Active: Connected to Google Sheet (${timeStr})`;
+        } catch (err) {
+          statusEl.classList.add('error');
+          statusEl.textContent = `Sync Error: ${err.message}. Ensure spreadsheet link sharing is set to "Anyone with the link can view".`;
+        } finally {
+          if (syncBtn) syncBtn.disabled = false;
+          delete window[callbackName];
+          script.remove();
+        }
+      };
+
+      script.onerror = function() {
+        statusEl.classList.add('error');
+        statusEl.textContent = 'Connection Failed: Unable to reach Google Sheet. Check network or sharing permissions.';
+        if (syncBtn) syncBtn.disabled = false;
+        delete window[callbackName];
+        script.remove();
+      };
+
+      script.src = `${GVIZ_URL}&tqx=out:json;responseHandler:${callbackName}&_=${Date.now()}`;
+      document.body.appendChild(script);
+    }
+
+    // Initial load on page open (manual refresh via "Sync Live Sheet" button; no auto-refresh timer)
+    window.addEventListener('DOMContentLoaded', loadManagementSheet);
+  </script>
+</body>
+</html>
