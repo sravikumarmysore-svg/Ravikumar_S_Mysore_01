@@ -383,6 +383,32 @@
     border-top: 4.5px solid var(--indigo);
   }
 
+
+  /* Tenure badge in the top-right corner of each career card */
+  .tenure-badge {
+    position: absolute;
+    top: 10px;
+    right: 11px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 7px;
+    border: 1px solid #d7e3e9;
+    border-radius: 6px;
+    background: #f3f7fa;
+    color: #315064;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.025em;
+    white-space: nowrap;
+  }
+
+  .m-col.c-teal .tenure-badge {
+    border-color: #b9e4de;
+    background: #eaf8f5;
+    color: var(--teal-dark);
+  }
+
   .current-pill {
     position: absolute;
     top: -11px;
@@ -615,7 +641,7 @@
     <div class="identity-group">
       <div class="monogram">RK</div>
       <div>
-        <div class="eyebrow">Ravi Kumar S &bull; 16+ Years Manufacturing &amp; SAP Leadership</div>
+        <div class="eyebrow">Ravi Kumar S &bull; 16+ Years Manufacturing & SAP Leadership</div>
         <div class="title-row">
           <h1>Career Journey</h1>
           <span class="meta-pill">Most Recent First &bull; 5 Milestones</span>
@@ -645,11 +671,11 @@
       </span>
       <span class="h-pill">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path><path d="M8 17v-4"></path><path d="M12 17v-6"></path><path d="M16 17v-2"></path></svg>
-        SAP, Production Planning &amp; Control
+        SAP, Production Planning & Control
       </span>
       <span class="h-pill">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
-        Quality &amp; Manufacturing Operations
+        Quality & Manufacturing Operations
       </span>
     </div>
     <span class="portfolio-badge">Executive Portfolio</span>
@@ -668,6 +694,7 @@
       <!-- Milestone 1: Current Role (Top) -->
       <div class="m-col top c-teal">
         <div class="m-card">
+          <span class="tenure-badge">0Y 6M</span>
           <span class="current-pill"><span class="dot"></span> CURRENT ROLE</span>
           <div class="card-meta">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
@@ -691,6 +718,7 @@
       <div class="m-col bottom c-blue">
         <span class="m-node"></span>
         <div class="m-card">
+          <span class="tenure-badge">9Y 3M</span>
           <div class="card-meta">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
             <span>Feb 2017 – May 2026 &bull;</span>
@@ -701,7 +729,7 @@
             <svg class="role-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path></svg>
             <div>
               <h2 class="company-name">Rangsons Aerospace Pvt. Ltd.</h2>
-              <p class="role-title">Assistant Manager, Production Planning &amp; Control</p>
+              <p class="role-title">Assistant Manager, Production Planning & Control</p>
               <p class="role-sub">Promoted from Executive &bull; 9+ Years</p>
             </div>
           </div>
@@ -712,6 +740,7 @@
       <!-- Milestone 3 (Top) -->
       <div class="m-col top c-slate">
         <div class="m-card">
+          <span class="tenure-badge">2Y 3M</span>
           <div class="card-meta">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
             <span>Oct 2014 – Jan 2017 &bull;</span>
@@ -734,6 +763,7 @@
       <div class="m-col bottom c-blue">
         <span class="m-node"></span>
         <div class="m-card">
+          <span class="tenure-badge">0Y 7M</span>
           <div class="card-meta">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
             <span>Mar 2014 – Oct 2014 &bull;</span>
@@ -754,6 +784,7 @@
       <!-- Milestone 5 (Top) -->
       <div class="m-col top c-indigo">
         <div class="m-card">
+          <span class="tenure-badge">4Y 2M</span>
           <div class="card-meta">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
             <span>Jan 2010 – Mar 2014 &bull;</span>
@@ -781,7 +812,7 @@
 </div>
 
 <footer class="board-footer">
-  Career Journey &amp; Milestone Roadmap &bull; Ravi Kumar S &bull; Manufacturing Operations, SAP &amp; Aerospace Leadership
+  Career Journey & Milestone Roadmap &bull; Ravi Kumar S &bull; Manufacturing Operations, SAP & Aerospace Leadership
 </footer>
 
 </body>
