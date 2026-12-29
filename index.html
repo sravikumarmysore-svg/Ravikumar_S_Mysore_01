@@ -122,7 +122,85 @@
 </div>
 </footer>
 
+<!-- =========================================
+13. Driver
+========================================= -->
+<!-- Hidden by default for public visitors -->
+<button type="button" id="open-drive-docs" onclick="toggleDriveDocs()" style="display: none;">
+  Drive Files
+</button>
+
+<!-- Button-grid panel -->
+<div id="drive-docs-panel" class="drive-btn-grid" hidden>
+  <a href="YOUR_SHARED_FILE_LINK_1" target="_blank" rel="noopener noreferrer" class="drive-file-btn">
+    Document 1 (PDF)
+  </a>
+  <a href="YOUR_SHARED_FILE_LINK_2" target="_blank" rel="noopener noreferrer" class="drive-file-btn">
+    Sheet 2 (Live)
+  </a>
+  <a href="YOUR_SHARED_FILE_LINK_3" target="_blank" rel="noopener noreferrer" class="drive-file-btn">
+    Report 3
+  </a>
+
+<a class="btn outline" href="https://docs.google.com/spreadsheets/d/1B4iHHVfYPJFcJTmDNWIjMWXIwprgl15a/" target="_blank" rel="noopener"> OEE_Xls_Report  </a>
+<a class="btn outline" href="https://docs.google.com/spreadsheets/d/1SMA8DJ_aC76x28jRKSmAjnHK2SeGwOGX/" target="_blank" rel="noopener"> Min_Max_Xls_Report </a>  
+<a class="btn outline" href="https://docs.google.com/presentation/d/1kg9DzL-HTZDaANUbvU1Y8AFrbbA7I6cL/" target="_blank" rel="noopener"> Manufacturing_Process_Flow_&_Requirement </a>  
+
+</div>
+
+<style>
+  .drive-btn-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  /* Ensure the [hidden] attribute still hides the flex container */
+  .drive-btn-grid[hidden] {
+    display: none;
+  }
+
+  .drive-file-btn {
+    display: inline-block;
+    padding: 10px 18px;
+    background-color: #1a73e8;
+    color: #ffffff;
+    text-decoration: none;
+    border-radius: 6px;
+    font-family: sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    transition: background-color 0.2s ease;
+  }
+
+  .drive-file-btn:hover {
+    background-color: #1557b0;
+  }
+
+  /* Hide from Print / PDF export */
+  @media print {
+    #open-drive-docs, #drive-docs-panel {
+      display: none !important;
+    }
+  }
+</style>
+
 <script>
+  function toggleDriveDocs() {
+    const panel = document.getElementById('drive-docs-panel');
+    panel.hidden = !panel.hidden;
+  }
+
+  // Reveal the main toggle button only if ownerMode is enabled in this browser
+  if (localStorage.getItem('ownerMode') === 'true') {
+    const driveBtn = document.getElementById('open-drive-docs');
+    if (driveBtn) {
+      driveBtn.style.display = 'inline-block';
+    }
+  }
+
+
 document.getElementById('year').textContent = new Date().getFullYear();
 </script>
 
